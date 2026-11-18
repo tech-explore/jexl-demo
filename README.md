@@ -107,8 +107,7 @@ denied by the current sandbox profile.
 See:
 
 - [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) — consolidated test plan, task status, evidence and deferred gates.
-- [`RELEASE-NOTES-0.4.0-JEXL-001.md`](RELEASE-NOTES-0.4.0-JEXL-001.md) — consolidated JEXL-001 release notes and limitations.
-- [`COMMIT-MESSAGE-JEXL-001.md`](COMMIT-MESSAGE-JEXL-001.md) — suggested Git commit message.
+- [`RELEASE-NOTES.md`](RELEASE-NOTES.md) — consolidated v0.4.0 release history and JEXL-001/JEXL-002 task increments.
 - [`docs/SECURITY-CONFIGURATION-REVIEW.md`](docs/SECURITY-CONFIGURATION-REVIEW.md) — configuration review.
 
 A passing finite regression suite is not complete sandbox certification and does not authorize
@@ -121,3 +120,71 @@ remain open for later milestones. Completion of JEXL-001 closes only its T01–T
 **JEXL-002 — Complexity and Resource Controls.** The next milestone should establish measurable
 bounds for expression size, evaluation complexity/time, rendered output, and termination or
 isolation behavior. See the deferred resource-control gate in `docs/TEST-PLAN.md`.
+
+
+## JEXL-002-T01 — Resource-control configuration
+
+The JEXL-002 resource-control configuration contract is defined in
+`ResourceControlConfig`. Its provisional defaults and enforcement ownership are
+documented in [`docs/RESOURCE-CONTROL-DESIGN.md`](docs/RESOURCE-CONTROL-DESIGN.md).
+This increment validates configuration values only; it does not yet enforce
+expression, context, output, or execution limits. The 250 ms execution deadline
+is a target for later validation, not a hard in-process termination guarantee.
+See [`RELEASE-NOTES.md`](RELEASE-NOTES.md) for the consolidated release history.
+
+
+### JEXL-002-T02 — Input limits
+
+The renderer rejects expression source exceeding `maxExpressionLength` before compilation. `RenderingContext` enforces the configured top-level variable count, individual string/key length, recursive map/list nesting depth, and per-collection entry count. The defaults come from `ResourceControlConfig.DEFAULT`; explicit configuration can be supplied through constructor overloads. These checks bound accepted inputs but do not provide execution-time, CPU, heap, or output-size containment.
+
+### JEXL-002-T03 — Expression complexity controls
+
+Expressions are lexically checked before JEXL compilation for maximum delimiter nesting,
+token count and operator count. The provisional defaults are 16 nesting levels, 256 tokens
+and 64 operators per expression. This is an input-complexity guard, not an AST cost model or
+hard CPU/memory limit. See `docs/RESOURCE-CONTROL-DESIGN.md` for semantics and limitations.
+
+
+### JEXL-002-T04 — Execution deadline and cancellation
+
+Each expression evaluation is submitted to a bounded executor with a configurable worker limit (`maxConcurrentEvaluations`, provisional default four) and awaited using `ResourceControlConfig.executionTimeout`. A deadline expiry returns
+`ExpressionExecutionTimeoutException` and requests cancellation with thread interruption.
+If a previous task remains active and ignores interruption, new work is rejected rather than
+creating additional evaluation threads or an unbounded queue. The worker is daemonized so a
+stuck evaluation cannot keep the JVM alive during shutdown.
+
+This is best-effort in-process cancellation, not a hard CPU/memory boundary. Java interruption
+cannot forcibly terminate arbitrary computation. A stuck task can occupy a worker until
+it exits; when all configured workers are occupied, new work is rejected. Reliable containment of hostile or non-cooperative expressions requires a separate
+process boundary. See `docs/RESOURCE-CONTROL-DESIGN.md`.
+
+## Execution model and output limits
+
+The bounded in-process execution model, including its Mermaid flowchart and timeout/cancellation limitations, is documented in [`docs/EXECUTION-MODEL.md`](docs/EXECUTION-MODEL.md). Rendered output is bounded by `maxRenderedOutputLength`; see [`docs/RESOURCE-CONTROL-DESIGN.md`](docs/RESOURCE-CONTROL-DESIGN.md) for enforcement semantics and limitations.
+
+
+## Expression-language terminology
+
+The project glossary at [`docs/EXPRESSION-LANGUAGE-GLOSSARY.md`](docs/EXPRESSION-LANGUAGE-GLOSSARY.md) defines expression, template, context, resource, resource limit, evaluation, timeout, cancellation, concurrency, state isolation, sandbox and related terms used throughout the demo.
+
+## JEXL-002-T06 — Concurrent execution and state isolation
+
+The renderer uses a configurable bounded number of evaluation workers (provisional default: four) with a zero-capacity handoff queue. Each render creates its own JEXL context, while the validated `RenderingContext` is an immutable defensive snapshot. Work submitted beyond worker capacity is rejected rather than queued without bound. This bounds concurrent in-process evaluations; it does not impose hard per-task CPU or heap limits.
+
+
+## JEXL-002-T07 — Resource exhaustion and recovery
+
+Added controlled executor recovery tests for evaluation failures, cooperative timeout, non-cooperative
+work occupying worker capacity, capacity recovery after task exit, and repeated short evaluations.
+The tests avoid destabilizing the JVM through deliberate heap/thread exhaustion. They do not provide
+hard CPU or memory isolation; process isolation with operating-system limits remains necessary for
+reliable containment of hostile workloads. See `docs/TEST-PLAN.md` and `docs/RESOURCE-CONTROL-DESIGN.md`.
+
+
+## JEXL-002-T08 — Execution-safety report and final regression
+
+The consolidated execution-safety assessment is available in [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md). It maps the agreed acceptance criteria to implemented controls and test evidence, records provisional defaults and their measurement semantics, and explicitly distinguishes caller timeout from actual task termination and resource reclamation.
+
+The report concludes that the current bounded in-process executor is a best-effort control, not a hard CPU or heap sandbox. Strong containment of hostile or non-cooperative expressions requires a supervised process/container boundary with operating-system resource limits.
+
+JEXL-002 T01–T07 have been confirmed passed by the project owner. T08 requires one final `mvn clean test` run against this complete archive before v0.5.0 is considered closed.

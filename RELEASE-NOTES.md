@@ -1,0 +1,210 @@
+# JEXL Demo — Consolidated Release Notes
+
+**Project:** JEXL Demo  
+**Project version:** 0.4.0 (frozen baseline during JEXL-002 task development)  
+**Java:** 21  
+**Apache Commons JEXL:** 3.7.1  
+**Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.4.0`  
+**Project directory:** `jexl-demo`
+
+This file consolidates the release history previously maintained in multiple `RELEASE-NOTES-0.4.0-*.md` files. Individual task release-note files have been retired; this is the single release-notes document.
+
+## 1. Baseline and packaging
+
+- The project is a standalone JEXL evaluation and security-validation demo.
+- Java packages and Maven group coordinates use the neutral namespace `org.xplore.bluesky.poc`.
+- The archive root directory is `jexl-demo`.
+- The Maven version is `0.4.0`, without `-SNAPSHOT`.
+- The project remains on Java 21 and Apache Commons JEXL 3.7.1.
+- No Spring Boot, Clinical MVP, or external application integration is introduced.
+
+## 2. JEXL-001 — Security validation baseline (T01–T09)
+
+JEXL-001 established a deny-by-default candidate configuration and a finite automated security regression suite. All tasks T01–T09 were confirmed passed by the project owner through successful local `mvn clean test` runs.
+
+### T01 — Sandbox configuration review
+
+- Reviewed `JexlPermissions.NONE`, `JexlSandbox(false)`, strict/silent/debug settings, context exposure and observed denial behavior.
+- Documented that the configuration is a candidate requiring further adversarial validation, not a complete sandbox certification.
+
+### T02 — Reflection restrictions
+
+- Added probes for chained `getClass()` access, class metadata, and reflection attempts through scalar and nested values.
+
+### T03 — Class resolution and construction
+
+- Added class namespace resolution and object-construction probes.
+- Tests recognize parse-time/feature rejection as well as evaluation-time denial. Unsupported `new(...)` syntax can be rejected before evaluation.
+
+### T04 — Static access restrictions
+
+- Added static method and static field access probes using JEXL static-reference syntax.
+- Restricted operations must not return a successful value.
+
+### T05 — Namespace restrictions
+
+- Added probes for unregistered system/runtime, framework/service, filesystem and network namespace names.
+
+### T06 — Object and property access restrictions
+
+- Added rejection probes for JavaBeans, records, platform objects and non-string map keys.
+- Confirmed that accepting nested maps/lists as context data does not imply expression-level property/index access. Those accesses remain denied by the current deny-all sandbox.
+
+### T07 — Collection access restrictions
+
+- Added list indexing/method, map lookup/introspection and chained collection access probes.
+
+### T08 — Context object exposure restrictions
+
+- Added probes for application services, security principal/authentication objects, request/session-like objects, class loaders, threads and runtime objects.
+- Added nested unsupported-object rejection, explicit scalar availability and defensive-copy checks.
+
+### T09 — Consolidated security regression suite
+
+- Added a focused regression class for supported arithmetic/comparison behavior and core security invariants.
+- Detailed task-specific test classes remain in place; the consolidated suite is additive.
+
+### JEXL-001 security behavior and limitations
+
+- Denials may occur at parse/feature validation, evaluation exception, or a `null` denial result depending on the expression and engine configuration. Tests must reflect observed denial behavior and fail if a restricted operation unexpectedly succeeds.
+- `RenderingContext` accepts only explicitly supported scalar values and recursively validated map/list data; arbitrary application objects are rejected.
+- The engine retains `JexlPermissions.NONE` and `JexlSandbox(false)`. No broad map/list accessor permissions were introduced.
+- The test suite is finite evidence for the tested probes. It is not proof of a complete sandbox and does not authorize production adoption.
+
+## 3. JEXL-002 — Complexity and Resource Controls
+
+JEXL-002 is the approved follow-on milestone. Its target release is v0.5.0; incremental task work is being developed against the frozen Maven version 0.4.0 baseline.
+
+### T01 — Resource-control configuration contract
+
+- Added immutable `ResourceControlConfig` with validated positive limits and positive execution timeout.
+- Defined provisional defaults: expression source 4,096 characters; 50 top-level context variables; context nesting depth 8; 100 entries per collection; rendered output 16,384 characters; execution deadline target 250 ms.
+- Documented that these defaults are engineering starting values, not performance-validated production limits.
+- Documented that caller timeout, cancellation request, actual computation termination and resource reclamation are separate properties. In-process timeout does not guarantee hard CPU or memory containment.
+- Project owner confirmed `mvn clean test` passed for T01.
+
+### T02 — Expression source and context input limits
+
+- Added enforcement of maximum expression source length before JEXL compilation.
+- Added context limits for top-level variable count, individual string value/key length, recursive map/list nesting depth, and entries per individual collection.
+- Added `maxContextStringLength` to `ResourceControlConfig`, with a provisional default of 4,096 Java UTF-16 code units (`String.length()`).
+- Added configurable constructor overloads while retaining default-constructor behavior through `ResourceControlConfig.DEFAULT`.
+- Input-limit violations are rejected with `IllegalArgumentException` before a `RenderingContext` is returned or an oversized expression is compiled.
+- Added `ResourceInputLimitsTest` for boundary acceptance and over-limit rejection.
+- Project owner confirmed `mvn clean test` passed for T02.
+
+## 4. Configuration defaults and measurement semantics
+
+| Setting | Default | Measurement/application |
+|---|---:|---|
+| `maxExpressionLength` | 4,096 | Each `${...}` expression source, Java `String.length()` units |
+| `maxContextVariables` | 50 | Top-level context variable count |
+| `maxContextStringLength` | 4,096 | Each context string value, variable name and nested map key |
+| `maxContextNestingDepth` | 8 | Each nested map/list container; top-level scalar has depth zero |
+| `maxCollectionEntries` | 100 | Each map or list independently |
+| `maxRenderedOutputLength` | 16,384 | Final rendered output, Java `String.length()` units |
+| `executionTimeout` | 250 ms | Caller deadline; hard termination not established |
+| `maxConcurrentEvaluations` | 4 | Maximum simultaneous evaluation workers; zero queued waiters |
+
+These values remain provisional until the relevant JEXL-002 tasks validate or revise them with test evidence.
+
+## 5. Unchanged behavior and dependencies
+
+- JEXL sandbox configuration remains deny-by-default: `JexlPermissions.NONE` and `JexlSandbox(false)`.
+- No broad accessor allowlists have been added.
+- Java 21, JEXL 3.7.1, Maven coordinates and project version remain unchanged during incremental tasks.
+- No additional runtime dependencies have been introduced for T01/T02.
+
+## 6. JEXL-002 final assessment
+
+- T07 — Resource exhaustion and recovery tests: passed based on project-owner confirmation.
+- T08 — Consolidated execution-safety report and final regression validation: report prepared; final Maven verification of the T08 archive pending.
+
+See [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md) for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
+
+A successful input-limit test does not establish CPU/heap ceilings, execution termination, output bounds, concurrency isolation or process-level containment. Any requirement that cannot be reliably enforced in-process must be explicitly recorded as requiring process isolation.
+
+## 7. Verification record
+
+JEXL-001 T01–T09 and JEXL-002 T01 were confirmed passed by the project owner after local `mvn clean test` execution. JEXL-002 T02, T03, T04 and T05 were confirmed passed by the project owner. JEXL-002 T06 and T07 were subsequently confirmed passed by the project owner. T08 report is prepared; final local Maven regression execution against the T08 archive remains pending. ZIP integrity checks are separate from Maven test execution.
+
+## JEXL-002-T03 — Expression complexity and nesting controls
+
+Added pre-compilation lexical validation for expression nesting depth, token count and operator
+count. The provisional defaults are 16 nested delimiters, 256 tokens and 64 operators per
+expression. Quoted string contents are excluded from operator/delimiter counting. Unbalanced
+delimiters and unterminated quoted strings are rejected before compilation. Added automated tests
+for boundary behavior and renderer integration. This is not a parser/AST cost model and does not
+provide hard CPU or memory containment; those limitations remain explicit for later tasks and the
+execution-safety report.
+
+
+## JEXL-002-T04 — Execution deadline, timeout and cancellation
+
+Added a bounded expression executor and integrated it into template rendering. Each expression
+is evaluated on a bounded daemon-worker pool with a zero-capacity queue and the configured execution
+deadline. The initial T04 implementation used one worker; T06 makes the worker capacity configurable. Deadline expiry returns a controlled timeout exception and requests cancellation via
+thread interruption. Cooperative cancellation is tested. If a task ignores interruption, the
+worker remains occupied and subsequent work is rejected, preventing unbounded worker/queue
+growth.
+
+This is not hard in-process termination. Java cannot safely forcibly stop arbitrary computation;
+a stuck task can continue consuming CPU/heap and occupy the worker until it exits. Guaranteed
+containment and resource reclamation for hostile expressions require process isolation with OS
+resource limits and a supervised kill/restart mechanism. T04 was confirmed passed by the project owner after local Maven verification.
+
+## JEXL-002-T05 — Rendered Output-Size Limits
+
+**Status:** Passed — project owner confirmed local `mvn clean test`.
+
+- Enforced `maxRenderedOutputLength` across literal template text and evaluated expression results.
+- Added `RenderedOutputLimitException` for controlled rejection when cumulative output would exceed the configured maximum.
+- Added tests for exact-boundary acceptance, literal overflow, expression expansion overflow, and combined output overflow.
+- Documented character-count semantics and the limitation that an intermediate expression result string may be allocated before its length is checked.
+- Added `docs/EXECUTION-MODEL.md` with the T04 Mermaid execution flowchart, worker availability behavior, timeout/cancellation path, non-cooperative worker behavior, and process-isolation limitation.
+- Updated the resource-control design and test plan.
+
+T05 limits the final rendered output; it does not provide a hard heap ceiling. Process isolation remains necessary for hard CPU/memory containment of hostile workloads.
+
+
+## JEXL-002-T06 — Concurrent execution and state isolation
+
+**Status:** Passed — project owner confirmed local `mvn clean test`.
+
+- Added `maxConcurrentEvaluations` to `ResourceControlConfig`, with a provisional default of four and validation that the value is positive.
+- Updated `BoundedExpressionExecutor` to support a fixed maximum worker count while retaining a zero-capacity handoff queue and fail-closed rejection at capacity.
+- Integrated the configured concurrency limit into `ExpressionTemplateRenderer`.
+- Added concurrent render tests proving request-specific variables do not leak between concurrent contexts.
+- Added defensive-snapshot tests proving subsequent caller mutations do not alter accepted nested maps/lists and exposed structures are unmodifiable.
+- Added executor capacity tests proving configured workers can run concurrently and overflow submissions are rejected without queueing.
+- Added `docs/EXPRESSION-LANGUAGE-GLOSSARY.md` defining expression-language, JEXL, expression, template, context, resource, timeout, cancellation, concurrency, isolation and related terms.
+- Updated README, resource-control design, execution model and test plan.
+
+The default concurrency value of four is provisional and requires workload measurement. Bounded worker count is not a hard CPU or memory ceiling. Non-cooperative timed-out tasks can continue occupying workers; if all workers are occupied, further work is rejected. Process isolation remains the required direction for hard containment of hostile workloads.
+
+
+## JEXL-002-T07 — Resource exhaustion and recovery tests
+
+**Status:** Passed — project owner confirmed local `mvn clean test`.
+
+- Added `ResourceExhaustionRecoveryTest` covering worker reuse after evaluation exceptions, recovery after cooperative timeout, fail-closed behavior while non-cooperative work occupies capacity, recovery after that work exits, and repeated short evaluations.
+- Used controlled latches rather than intentionally exhausting the JVM, creating unbounded threads, or triggering heap exhaustion.
+- Documented that bounded worker admission and recovery tests do not establish hard CPU or memory ceilings.
+- Updated the test plan with test identifiers, expected outcomes and process-isolation limitations.
+
+The tests validate executor lifecycle and capacity recovery under controlled conditions. They do not prove containment of hostile expressions or guarantee that a non-cooperative computation can be forcibly terminated in-process.
+
+
+## JEXL-002-T08 — Execution-safety report and final regression
+
+**Status:** Report prepared; final project-owner Maven verification pending.
+
+- Added `docs/EXECUTION-SAFETY-REPORT.md`, mapping each agreed acceptance criterion to implemented controls and available test evidence.
+- Consolidated the resource-control defaults, their measurement semantics and known limitations.
+- Recorded the distinction between caller deadline, cancellation request, actual task termination and resource reclamation.
+- Explicitly documented that the current in-process executor does not guarantee hard CPU/heap limits or forced termination of non-cooperative computation.
+- Documented process isolation with OS resource limits and supervisor-controlled termination as the direction for strong containment.
+- Added a logging recommendation: SLF4J API with Log4j2 backend; Lombok `@Slf4j` as optional convenience. No logging dependencies or code were added in T08.
+- Added a suggested T08 commit message.
+
+JEXL-002 T01–T07 were confirmed passed by the project owner. T08 must pass a final `mvn clean test` run before the target v0.5.0 milestone is closed.

@@ -3,8 +3,9 @@
 **Project version:** `0.4.0`  
 **JEXL version:** Apache Commons JEXL 3.7.1  
 **Runtime:** Java 21  
-**Current validation milestone:** JEXL-001 — Comprehensive Security Validation  
-**JEXL-001 status:** T01–T09 passed based on project-owner execution confirmation.
+**Current validation milestone:** JEXL-002 — Complexity and Resource Controls  
+**JEXL-001 status:** T01–T09 passed based on project-owner execution confirmation.  
+**JEXL-002 status:** T01–T07 passed based on project-owner execution confirmation; T08 final archive verification pending.
 
 ## 1. Purpose and execution
 
@@ -16,7 +17,7 @@ Run the complete test suite from the project root:
 mvn clean test
 ```
 
-The project owner has confirmed successful execution of this command for the T02–T09 task increments. Maven was not available in the package-preparation environment, so this document records the owner's execution confirmation rather than an independent build result from that environment.
+The project owner has confirmed successful execution of this command for JEXL-001 T01–T09 and JEXL-002 T01–T07. Maven was not available in the package-preparation environment, so this document records the owner's execution confirmation rather than an independent build result from that environment. Run the command again against the T08 archive to close JEXL-002.
 
 ## 2. Gate A — Functional expression baseline
 
@@ -114,3 +115,129 @@ Record the following for every new security probe:
 6. Test result and execution environment.
 
 A passing test proves only the behavior of the specific probe under the recorded configuration. It must not be generalized into a claim that the complete expression engine is a secure sandbox.
+
+
+## 8. JEXL-002 — Complexity and Resource Controls
+
+### 8.1 T01 — Resource-control configuration and limits
+
+| Test | Scenario | Expected result | Status |
+|---|---|---|---|
+| RC-CFG-01 | Default resource profile | Provisional values match the documented design | Passed — owner confirmed |
+| RC-CFG-02 | Non-positive numeric limits | Configuration construction fails | Passed — owner confirmed |
+| RC-CFG-03 | Zero execution timeout | Configuration construction fails | Passed — owner confirmed |
+
+T01 tests only the immutable configuration contract. It does not prove enforcement.
+Expression/context limits are assigned to T02, complexity controls to T03, timeout
+behavior to T04, and output limits to T05. See
+[`RESOURCE-CONTROL-DESIGN.md`](RESOURCE-CONTROL-DESIGN.md) for provisional values
+and the distinction between a caller deadline and actual computation termination.
+
+
+## 7. JEXL-002 — Complexity and Resource Controls
+
+### 7.1 T01 — Configuration contract
+
+`ResourceControlConfigTest` verifies provisional defaults and rejection of non-positive configuration values. T01 was confirmed passed by the project owner.
+
+### 7.2 T02 — Expression source and context input limits
+
+`ResourceInputLimitsTest` verifies:
+
+- Expression source at the configured maximum is accepted.
+- Expression source above the maximum is rejected before JEXL compilation.
+- Top-level context variable count is bounded.
+- Individual string values and variable/map keys are bounded.
+- Each map/list collection is bounded by its entry limit.
+- Recursive map/list nesting is bounded.
+
+The implementation uses `IllegalArgumentException` for rejected input. The limits are configurable through `ResourceControlConfig`; the default values remain provisional and are not performance-validated. T02 passed — project owner confirmed successful local `mvn clean test`.
+
+### 7.3 Remaining JEXL-002 tasks
+
+T01–T06 have been confirmed passed by the project owner. T07 resource exhaustion/recovery is implemented and awaiting local Maven verification; T08 execution-safety report remains open. Passing T02 does not establish a CPU or memory ceiling and does not guarantee termination of hostile computation.
+
+### JEXL-002-T03 — Expression complexity and nesting
+
+T03 passed — project owner confirmed successful local `mvn clean test`.
+
+Automated coverage validates within-limit acceptance and rejection above configured nesting,
+token and operator limits; operator-like characters inside quoted strings are ignored; and the
+renderer applies validation before JEXL compilation. The validator also rejects unbalanced
+expression delimiters and unterminated string literals. These tests establish the lexical guard's
+behavior only; they do not prove bounded CPU time, heap consumption, or forced termination.
+
+
+### 8.4 T04 — Execution deadline, timeout and cancellation
+
+`BoundedExpressionExecutorTest` covers successful completion within the deadline, timeout
+reporting, interruption delivery to a cooperative task, fail-closed rejection while a prior
+task ignores interruption, and rejection of a non-positive deadline. The executor uses a bounded daemon-worker pool and a zero-capacity handoff queue; it does not create replacement workers while
+a stuck task occupies the worker.
+
+**Verification status:** passed — project owner confirmed local `mvn clean test`. These tests
+validate the executor contract with controlled callables. They do not prove that every JEXL
+expression responds to interruption or that arbitrary CPU/heap consumption can be stopped.
+
+## JEXL-002-T05 — Rendered output-size limits
+
+| Test | Expected result |
+|---|---|
+| Output exactly at configured limit | Accepted |
+| Literal template output exceeds limit | `RenderedOutputLimitException` |
+| Expression expansion exceeds limit | `RenderedOutputLimitException` |
+| Combined literal and expression output exceeds limit | `RenderedOutputLimitException` |
+
+The limit is measured in Java `String.length()` units (UTF-16 code units). The renderer checks each literal or evaluated segment before appending it to the final output. This prevents oversized final-output accumulation, but does not prevent an oversized intermediate `String` from being created before its length is checked.
+
+See [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md) for the T04 execution flowchart and timeout/cancellation limitations.
+
+
+## JEXL-002-T06 — Concurrent execution and state isolation
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| CONC-01 | Four concurrent renders through one renderer with distinct contexts | Each result contains only its own request value |
+| CONC-02 | Mutate caller-owned source maps/lists after `RenderingContext` construction | Accepted context snapshot remains unchanged |
+| CONC-03 | Attempt mutation through context snapshot and nested collections | Mutation is rejected as unmodifiable |
+| CONC-04 | Submit work beyond configured worker capacity while all workers are occupied | Additional work is rejected; no waiting queue accumulates |
+
+`maxConcurrentEvaluations` is configurable and defaults provisionally to four. The executor uses a fixed maximum worker count and zero-capacity handoff queue. These tests validate admission bounds and context isolation; they do not establish per-task CPU/memory ceilings, immunity from JVM-wide resource exhaustion, or hard termination of non-cooperative expressions. T06 passed — project owner confirmed successful local `mvn clean test`.
+
+
+### JEXL-002-T07 — Resource exhaustion and recovery
+
+`ResourceExhaustionRecoveryTest` uses controlled tasks and latches to validate executor recovery
+without deliberately exhausting the test JVM:
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| REC-01 | Evaluation throws an application exception | Worker remains reusable |
+| REC-02 | Timed-out task cooperates with interruption | Task exits and worker capacity recovers |
+| REC-03 | Timed-out task ignores interruption until a test latch is released | Capacity remains unavailable; submissions are rejected; capacity recovers after task exit |
+| REC-04 | Repeated short evaluations | All evaluations complete within configured worker capacity |
+
+These are deterministic executor-lifecycle tests, not proof of a hard CPU or heap ceiling. The suite
+does not intentionally trigger `OutOfMemoryError`, exhaust operating-system threads, or run an
+unbounded CPU loop. Such tests could destabilize the test JVM and cannot establish reliable in-process
+containment. Hard resource ceilings and forced recovery for hostile workloads require process isolation
+and operating-system controls.
+
+**Verification status:** implemented; project-owner Maven execution pending.
+
+
+## JEXL-002-T08 — Execution-safety report and final regression
+
+The T08 report is maintained in [`EXECUTION-SAFETY-REPORT.md`](EXECUTION-SAFETY-REPORT.md). It assesses all agreed acceptance criteria, lists controls and known limitations, and distinguishes in-process best-effort timeout/cancellation from hard process-level containment.
+
+| Validation area | Evidence | Status before T08 final run |
+|---|---|---|
+| Input limits | `ResourceInputLimitsTest`, `ResourceControlConfigTest` | Passed — owner confirmed earlier task runs |
+| Expression complexity | `ExpressionComplexityValidatorTest` | Passed — owner confirmed earlier task runs |
+| Timeout/cancellation | `BoundedExpressionExecutorTest` | Passed — owner confirmed earlier task runs |
+| Output limits | `RenderedOutputLimitTest` | Passed — owner confirmed earlier task runs |
+| Concurrency/state isolation | `BoundedExpressionExecutorConcurrencyTest`, `ConcurrentExecutionIsolationTest` | Passed — owner confirmed earlier task runs |
+| Recovery | `ResourceExhaustionRecoveryTest` | Passed — owner confirmed T07 |
+| Full regression | `mvn clean test` | Pending — run against T08 archive |
+
+A passing suite validates the implemented scenarios; it does not demonstrate hard CPU/heap limits or forced termination of non-cooperative code. Process isolation remains explicitly outside this increment.
