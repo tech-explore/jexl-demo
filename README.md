@@ -1,6 +1,6 @@
 # Standalone JEXL Expression Demo
 
-**Version:** 0.4.0  
+**Version:** 0.6.0  
 **Status:** Experimental — non-production  
 **Purpose:** A domain-neutral console demonstration of Apache Commons JEXL 3.7.1, with a deny-by-default security configuration retained from the isolated PoC.
 
@@ -11,6 +11,10 @@ This project is independent of the Clinical MVP Platform and Notification module
 - Java 21
 - Maven 3.9+
 - Internet access on the first Maven run to resolve dependencies
+
+## Logging
+
+The application uses SLF4J as its logging API, Apache Log4j2 as its sole logging backend, and Lombok `@Slf4j` for logger-field generation. The default configuration is `src/main/resources/log4j2.xml` and writes operational logs to the console. The application logs lifecycle and resource-control outcomes without logging expression source, rendering-context values, or rendered output. See `docs/LOGGING.md` for conventions and safety rules.
 
 ## Run the demo
 
@@ -107,7 +111,7 @@ denied by the current sandbox profile.
 See:
 
 - [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) — consolidated test plan, task status, evidence and deferred gates.
-- [`RELEASE-NOTES.md`](RELEASE-NOTES.md) — consolidated v0.4.0 release history and JEXL-001/JEXL-002 task increments.
+- [`RELEASE-NOTES.md`](RELEASE-NOTES.md) — consolidated release notes (v0.6.0) and JEXL-001/JEXL-002 task history.
 - [`docs/SECURITY-CONFIGURATION-REVIEW.md`](docs/SECURITY-CONFIGURATION-REVIEW.md) — configuration review.
 
 A passing finite regression suite is not complete sandbox certification and does not authorize
@@ -117,9 +121,7 @@ remain open for later milestones. Completion of JEXL-001 closes only its T01–T
 
 ## Next milestone
 
-**JEXL-002 — Complexity and Resource Controls.** The next milestone should establish measurable
-bounds for expression size, evaluation complexity/time, rendered output, and termination or
-isolation behavior. See the deferred resource-control gate in `docs/TEST-PLAN.md`.
+**JEXL-003 — Function and Template Capability Evaluation** is the next candidate milestone. Scope and acceptance criteria should be approved separately before implementation.
 
 
 ## JEXL-002-T01 — Resource-control configuration
@@ -187,4 +189,4 @@ The consolidated execution-safety assessment is available in [`docs/EXECUTION-SA
 
 The report concludes that the current bounded in-process executor is a best-effort control, not a hard CPU or heap sandbox. Strong containment of hostile or non-cooperative expressions requires a supervised process/container boundary with operating-system resource limits.
 
-JEXL-002 T01–T07 have been confirmed passed by the project owner. T08 requires one final `mvn clean test` run against this complete archive before v0.5.0 is considered closed.
+JEXL-002 T01–T08 are closed based on project-owner confirmation that `mvn clean test` passed against the T08 recovery-flowchart archive. The completed JEXL-002 baseline is 0.5.0; JEXL-002.1 logging foundation is proposed as 0.6.0 pending local verification.

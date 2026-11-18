@@ -1,10 +1,10 @@
 # JEXL Demo — Consolidated Release Notes
 
 **Project:** JEXL Demo  
-**Project version:** 0.4.0 (frozen baseline during JEXL-002 task development)  
+**Project version:** 0.6.0 (JEXL-002.1 logging foundation)  
 **Java:** 21  
 **Apache Commons JEXL:** 3.7.1  
-**Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.4.0`  
+**Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.6.0`  
 **Project directory:** `jexl-demo`
 
 This file consolidates the release history previously maintained in multiple `RELEASE-NOTES-0.4.0-*.md` files. Individual task release-note files have been retired; this is the single release-notes document.
@@ -14,7 +14,7 @@ This file consolidates the release history previously maintained in multiple `RE
 - The project is a standalone JEXL evaluation and security-validation demo.
 - Java packages and Maven group coordinates use the neutral namespace `org.xplore.bluesky.poc`.
 - The archive root directory is `jexl-demo`.
-- The Maven version is `0.4.0`, without `-SNAPSHOT`.
+- The JEXL-001 development baseline was `0.4.0`; the completed JEXL-002 release is `0.5.0`, without `-SNAPSHOT`.
 - The project remains on Java 21 and Apache Commons JEXL 3.7.1.
 - No Spring Boot, Clinical MVP, or external application integration is introduced.
 
@@ -112,13 +112,13 @@ These values remain provisional until the relevant JEXL-002 tasks validate or re
 
 - JEXL sandbox configuration remains deny-by-default: `JexlPermissions.NONE` and `JexlSandbox(false)`.
 - No broad accessor allowlists have been added.
-- Java 21, JEXL 3.7.1, Maven coordinates and project version remain unchanged during incremental tasks.
+- Java 21 and JEXL 3.7.1 remain unchanged. Maven version was advanced to `0.5.0` after JEXL-002 T08 passed.
 - No additional runtime dependencies have been introduced for T01/T02.
 
 ## 6. JEXL-002 final assessment
 
 - T07 — Resource exhaustion and recovery tests: passed based on project-owner confirmation.
-- T08 — Consolidated execution-safety report and final regression validation: report prepared; final Maven verification of the T08 archive pending.
+- T08 — Consolidated execution-safety report, recovery behaviour flowchart and final regression validation: passed based on project-owner confirmation.
 
 See [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md) for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
 
@@ -126,7 +126,7 @@ A successful input-limit test does not establish CPU/heap ceilings, execution te
 
 ## 7. Verification record
 
-JEXL-001 T01–T09 and JEXL-002 T01 were confirmed passed by the project owner after local `mvn clean test` execution. JEXL-002 T02, T03, T04 and T05 were confirmed passed by the project owner. JEXL-002 T06 and T07 were subsequently confirmed passed by the project owner. T08 report is prepared; final local Maven regression execution against the T08 archive remains pending. ZIP integrity checks are separate from Maven test execution.
+JEXL-001 T01–T09 and JEXL-002 T01 were confirmed passed by the project owner after local `mvn clean test` execution. JEXL-002 T02, T03, T04 and T05 were confirmed passed by the project owner. JEXL-002 T06, T07 and T08 were confirmed passed by the project owner. The owner confirmed `mvn clean test` passed against the complete T08 recovery-flowchart archive. The release version is `0.5.0`. ZIP integrity checks are separate from Maven test execution.
 
 ## JEXL-002-T03 — Expression complexity and nesting controls
 
@@ -197,7 +197,7 @@ The tests validate executor lifecycle and capacity recovery under controlled con
 
 ## JEXL-002-T08 — Execution-safety report and final regression
 
-**Status:** Report prepared; final project-owner Maven verification pending.
+**Status:** Passed — project owner confirmed local `mvn clean test` against the complete recovery-flowchart archive.
 
 - Added `docs/EXECUTION-SAFETY-REPORT.md`, mapping each agreed acceptance criterion to implemented controls and available test evidence.
 - Consolidated the resource-control defaults, their measurement semantics and known limitations.
@@ -207,4 +207,21 @@ The tests validate executor lifecycle and capacity recovery under controlled con
 - Added a logging recommendation: SLF4J API with Log4j2 backend; Lombok `@Slf4j` as optional convenience. No logging dependencies or code were added in T08.
 - Added a suggested T08 commit message.
 
-JEXL-002 T01–T07 were confirmed passed by the project owner. T08 must pass a final `mvn clean test` run before the target v0.5.0 milestone is closed.
+JEXL-002 T01–T08 are complete and passed based on project-owner confirmation. The completed milestone is released as v0.5.0.
+
+
+## 3. JEXL-002.1 — Logging foundation (T01–T06)
+
+**Status:** Implementation delivered for project-owner verification.
+
+- Added SLF4J 2.0.17 as the application logging API.
+- Added Apache Log4j2 2.25.3 API, Core, and SLF4J 2 provider; Log4j2 is the sole configured SLF4J backend.
+- Added Lombok 1.18.42 with Maven annotation-processor configuration.
+- Added `src/main/resources/log4j2.xml` with console output and consistent timestamps, levels, thread names, logger names, and messages.
+- Added safe operational logging to the bounded executor and template renderer, including admission rejection, timeout/cancellation requests, evaluation failure category, validation rejection, render completion duration, and output-limit rejection.
+- Added logging foundation tests verifying the active SLF4J provider and runtime Log4j2 configuration.
+- Added `docs/LOGGING.md` documenting levels, safe fields, prohibited data, and configuration.
+
+The logging implementation deliberately excludes expression source, context values, rendered content, credentials, and exception messages from operational log events. Logging is diagnostic only and does not replace evaluation outcomes or error handling.
+
+**Release:** `0.6.0` is the proposed version for JEXL-002.1, pending project-owner `mvn clean test` verification.

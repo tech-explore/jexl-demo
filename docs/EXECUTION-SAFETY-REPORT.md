@@ -1,12 +1,12 @@
 # JEXL-002 Execution-Safety Report
 
 **Project:** Standalone JEXL Expression Demo  
-**Project baseline/version:** `0.4.0` (incremental work toward target `0.5.0`)  
+**Project version:** `0.5.0` (JEXL-002 completed)  
 **Java:** 21  
 **Apache Commons JEXL:** 3.7.1  
 **Milestone:** JEXL-002 — Complexity and Resource Controls  
 **Report increment:** JEXL-002-T08  
-**Assessment:** Controls implemented and regression evidence recorded; not a certification of a secure in-process sandbox.
+**Assessment:** JEXL-002 controls and regression tasks T01–T08 completed; not a certification of a secure in-process sandbox.
 
 ## 1. Executive summary
 
@@ -144,4 +144,9 @@ JEXL-002 meets its stated demo-level objective of introducing enforceable input/
 
 It does not establish that arbitrary untrusted expressions are safe to execute indefinitely inside the application JVM. Production adoption for hostile inputs remains unapproved pending a separately designed and validated process-isolation architecture, security review, workload testing and dependency review.
 
-**JEXL-002-T08 status:** Report and consolidated regression documentation prepared. Final local `mvn clean test` confirmation is required to close the milestone and freeze the v0.5.0 deliverable.
+**JEXL-002-T08 status:** Passed — project owner confirmed local `mvn clean test` against the complete T08 recovery-flowchart archive. JEXL-002 is closed and released as v0.5.0.
+
+
+## Logging diagnostics (JEXL-002.1)
+
+The follow-on logging foundation uses SLF4J with Log4j2 and Lombok `@Slf4j`. Operational diagnostics may record evaluation identifiers, input/output lengths, elapsed time, configured limits, cancellation-request outcomes, worker-capacity outcomes, and sanitized failure categories. Expression source, context values, rendered content, credentials, secrets, and exception messages are excluded from application-authored log events. Logging is not a security boundary and does not change the execution containment limitations described above. See `docs/LOGGING.md`.

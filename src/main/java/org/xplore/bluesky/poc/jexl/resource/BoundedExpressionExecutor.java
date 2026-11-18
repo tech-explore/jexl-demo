@@ -11,6 +11,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Executes expression work on a bounded daemon worker and applies a caller deadline.
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * worker or queue growth. It intentionally fails closed while an earlier task remains
  * stuck and ignores interruption.
  */
+@Slf4j
 public final class BoundedExpressionExecutor implements AutoCloseable {
     private static final AtomicInteger THREAD_SEQUENCE = new AtomicInteger();
     private final ThreadPoolExecutor executor;
@@ -52,21 +54,26 @@ public final class BoundedExpressionExecutor implements AutoCloseable {
         try {
             future = executor.submit(operation);
         } catch (java.util.concurrent.RejectedExecutionException exception) {
+            log.warn("JEXL execution rejected: worker capacity unavailable");
             throw new ExpressionExecutionRejectedException(
                     "JEXL evaluation capacity is unavailable; execution was rejected", exception);
         }
         try {
             return future.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException exception) {
-            future.cancel(true);
+            boolean cancellationRequested = future.cancel(true);
+            log.warn("JEXL execution deadline exceeded; cancellationRequested={}", cancellationRequested);
             throw new ExpressionExecutionTimeoutException(
                     "JEXL evaluation exceeded the configured deadline of " + timeout.toMillis() + " ms");
         } catch (InterruptedException exception) {
-            future.cancel(true);
+            boolean cancellationRequested = future.cancel(true);
+            log.warn("JEXL execution caller interrupted; cancellationRequested={}", cancellationRequested);
             Thread.currentThread().interrupt();
             throw new ExpressionExecutionTimeoutException("JEXL evaluation caller was interrupted");
         } catch (ExecutionException exception) {
             Throwable cause = exception.getCause();
+            log.warn("JEXL worker completed with failure; causeType={}",
+                    cause == null ? "unknown" : cause.getClass().getName());
             if (cause instanceof RuntimeException runtimeException) {
                 throw runtimeException;
             }
@@ -80,6 +87,7 @@ public final class BoundedExpressionExecutor implements AutoCloseable {
     /** Requests worker shutdown; interruption still cannot guarantee termination of hostile code. */
     @Override
     public void close() {
+        log.debug("Shutting down bounded JEXL executor; activeWorkers={}", executor.getActiveCount());
         executor.shutdownNow();
     }
 }

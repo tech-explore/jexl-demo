@@ -1,11 +1,12 @@
 # JEXL PoC — Consolidated Test Plan
 
-**Project version:** `0.4.0`  
+**Project version:** `0.6.0`  
 **JEXL version:** Apache Commons JEXL 3.7.1  
 **Runtime:** Java 21  
 **Current validation milestone:** JEXL-002 — Complexity and Resource Controls  
 **JEXL-001 status:** T01–T09 passed based on project-owner execution confirmation.  
-**JEXL-002 status:** T01–T07 passed based on project-owner execution confirmation; T08 final archive verification pending.
+**JEXL-002 status:** T01–T08 passed based on project-owner execution confirmation.
+**JEXL-002.1 status:** Implementation delivered; project-owner regression verification pending.
 
 ## 1. Purpose and execution
 
@@ -17,7 +18,7 @@ Run the complete test suite from the project root:
 mvn clean test
 ```
 
-The project owner has confirmed successful execution of this command for JEXL-001 T01–T09 and JEXL-002 T01–T07. Maven was not available in the package-preparation environment, so this document records the owner's execution confirmation rather than an independent build result from that environment. Run the command again against the T08 archive to close JEXL-002.
+The project owner has confirmed successful execution of this command for JEXL-001 T01–T09 and JEXL-002 T01–T08, including the complete T08 recovery-flowchart archive. Maven was not available in the package-preparation environment, so this document records the owner's execution confirmation rather than an independent build result from that environment.
 
 ## 2. Gate A — Functional expression baseline
 
@@ -223,14 +224,14 @@ unbounded CPU loop. Such tests could destabilize the test JVM and cannot establi
 containment. Hard resource ceilings and forced recovery for hostile workloads require process isolation
 and operating-system controls.
 
-**Verification status:** implemented; project-owner Maven execution pending.
+**Verification status:** implemented; project owner confirmed successful `mvn clean test` execution for the T08 archive.
 
 
 ## JEXL-002-T08 — Execution-safety report and final regression
 
 The T08 report is maintained in [`EXECUTION-SAFETY-REPORT.md`](EXECUTION-SAFETY-REPORT.md). It assesses all agreed acceptance criteria, lists controls and known limitations, and distinguishes in-process best-effort timeout/cancellation from hard process-level containment.
 
-| Validation area | Evidence | Status before T08 final run |
+| Validation area | Evidence | Final status |
 |---|---|---|
 | Input limits | `ResourceInputLimitsTest`, `ResourceControlConfigTest` | Passed — owner confirmed earlier task runs |
 | Expression complexity | `ExpressionComplexityValidatorTest` | Passed — owner confirmed earlier task runs |
@@ -238,6 +239,20 @@ The T08 report is maintained in [`EXECUTION-SAFETY-REPORT.md`](EXECUTION-SAFETY-
 | Output limits | `RenderedOutputLimitTest` | Passed — owner confirmed earlier task runs |
 | Concurrency/state isolation | `BoundedExpressionExecutorConcurrencyTest`, `ConcurrentExecutionIsolationTest` | Passed — owner confirmed earlier task runs |
 | Recovery | `ResourceExhaustionRecoveryTest` | Passed — owner confirmed T07 |
-| Full regression | `mvn clean test` | Pending — run against T08 archive |
+| Full regression | `mvn clean test` | Passed — project owner confirmed against T08 archive |
 
 A passing suite validates the implemented scenarios; it does not demonstrate hard CPU/heap limits or forced termination of non-cooperative code. Process isolation remains explicitly outside this increment.
+
+
+## 7. Gate E — Logging foundation (JEXL-002.1)
+
+| ID | Scenario | Expected result | Evidence |
+|---|---|---|---|
+| L-01 | SLF4J provider selection | Log4j2 is the active SLF4J provider | `LoggingFoundationTest.log4j2IsTheActiveSlf4jProvider` |
+| L-02 | Runtime configuration discovery | `log4j2.xml` is present on the runtime classpath | `LoggingFoundationTest.log4j2ConfigurationIsOnTheRuntimeClasspath` |
+| L-03 | Timeout and capacity diagnostics | Safe outcome and cancellation metadata are logged | `BoundedExpressionExecutor` logging paths; manual verification |
+| L-04 | Renderer lifecycle diagnostics | Evaluation ID, lengths, outcome duration and safe rejection reason are logged | `ExpressionTemplateRenderer` logging paths; manual verification |
+| L-05 | Sensitive-data exclusion | Expression source, context values, rendered output, credentials and exception messages are not included in application-authored log events | Code review and manual log inspection |
+| L-06 | Regression | Existing functional, security, resource and recovery tests remain unchanged and pass | `mvn clean test` |
+
+Logging must remain observational: logger configuration or output must not alter expression results, timeout handling, or recovery behaviour.
