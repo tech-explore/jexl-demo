@@ -274,8 +274,8 @@ Logging must remain observational: logger configuration or output must not alter
 | Task | Coverage introduced | Status |
 |---|---|---|
 | T01 | JXLT capability, security and resource-control assessment; approved JXLT decision | Documented |
-| T02 | Static text, multiple `${...}` expressions, expression composition, directive rejection, bounded output writer | Implemented; owner verification pending |
-| T03 | If/else, nested conditions, boolean conditions and missing/invalid condition behavior | Open |
+| T02 | Static text, multiple `${...}` expressions, expression composition, expression validation, bounded output writer | Passed — owner confirmed `mvn clean test` |
+| T03 | If/else, nested conditions, boolean conditions, malformed directives, missing/invalid condition behavior, directive allowlist | Implemented; owner verification pending |
 | T04 | Simple/nested iteration, empty/missing collections and iteration limits | Open |
 | T05 | Determinism, context immutability and stable rendered snapshots | Open |
 | T06 | Pebble fallback evaluation only if JXLT fails an acceptance criterion | Conditional/deferred |
@@ -290,4 +290,18 @@ Run the full regression suite with `mvn clean test`. T02 must not be considered 
 - Verify static template text is not incorrectly counted as expression source.
 - Verify rendered output limits apply during writes and surface `RenderedOutputLimitException` rather than JXLT wrapper exceptions.
 - Verify interpolation and static text composition continue to use the isolated context and bounded execution executor.
-- Verify script directives remain rejected until their dedicated T03/T04 implementation.
+- Verify only the T03 conditional directive subset is accepted; iteration and all other directives remain rejected.
+
+
+## JEXL-004 T03 conditional-section coverage
+
+- Verify true conditions select the `if` branch and false conditions select the `else` branch.
+- Verify nested conditional sections render the expected branch.
+- Verify boolean condition variables are evaluated using the configured strict JEXL engine.
+- Verify missing condition variables fail predictably rather than silently rendering as empty text.
+- Verify malformed condition expressions are rejected during template compilation.
+- Verify unmatched `if`/`endif`, unmatched `else`, and duplicate `else` directives are rejected before JXLT compilation.
+- Verify unsupported directives, including iteration, remain rejected until T04.
+- Verify condition expressions are subject to the configured expression-length and lexical-complexity limits.
+- Verify the existing sandbox, bounded execution deadline, bounded output writer, and T02 interpolation behavior remain unchanged.
+- Run the complete regression suite with `mvn clean test`; T03 is not complete until the project owner confirms success.

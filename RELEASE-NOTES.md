@@ -1,7 +1,7 @@
 # JEXL Demo — Consolidated Release Notes
 
 **Project:** JEXL Demo  
-**Project version:** 0.8.0 (JEXL-004 template composition — T02 working increment)  
+**Project version:** 0.8.0 (JEXL-004 template composition — T03 working increment)  
 **Java:** 21  
 **Apache Commons JEXL:** 3.7.1  
 **Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.6.0`  
@@ -276,3 +276,95 @@ JEXL-004 T02 is implemented in this package but remains subject to the project o
 - Corrected regression issues found in the first T02 user test run: complexity validation is applied to embedded expressions before JXLT compilation; expression-length limits apply to each expression rather than the entire static template; and output-limit exceptions are unwrapped from JXLT's wrapper exception.
 
 **Verification:** The project owner reported the first T02 `mvn clean test` run with 5 failures/errors. This correction archive has ZIP integrity checked only; Maven verification remains pending.
+
+
+## JEXL-004-T02 — Simple template composition
+
+**Status: PASSED — confirmed by project owner with `mvn clean test`.**
+
+Implemented static text and multiple `${...}` / `#{...}` interpolations using JXLT, with expression validation, isolated rendering context, bounded execution and bounded output writing. The corrected regression-fix archive was accepted after the owner confirmed the complete Maven test suite passed. The archive suffix `0.8.1` identified a repackaging/regression-fix iteration; the Maven project version remains `0.8.0`.
+
+## JEXL-004-T03 — Conditional sections (working increment)
+
+Implemented the T03 conditional subset using JXLT directives: `$$if (condition)`, optional `$$else`, and `$$endif`. Nested conditional blocks are supported. Before JXLT compilation, the renderer validates directive pairing, duplicate/unmatched `else`, unmatched/missing `endif`, condition-expression length, and lexical complexity. Unsupported directives, including iteration directives reserved for T04, are rejected. Missing condition variables retain strict JEXL failure behavior; invalid condition syntax is rejected during template compilation with safe validation diagnostics. The existing restricted JEXL engine, fresh context per render, bounded executor/deadline, and bounded output writer remain in place.
+
+**Verification:** ZIP integrity is checked by the packaging process. Maven tests have not been executed in this environment; T03 remains pending project-owner verification with `mvn clean test`.
+
+### T03 file-change inventory
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/TEST-PLAN.md`
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRendererTest.java`
+
+**Added**
+- None
+
+**Deleted**
+- None
+
+## Release documentation SOP
+
+Every release-notes update must list all files modified, added, and deleted in that increment. Lists must use project-root-relative paths; write `None` when a category is empty. The inventory must match the actual packaged change set.
+
+
+## JEXL-004-T03 — Conditional directive compatibility correction
+
+The initial T03 verification exposed a JXLT directive compatibility issue: the PoC-facing `$$endif` terminator was passed directly to JXLT, which interprets `$$end` as its closing directive. The renderer now validates the PoC directive structure first and normalizes each standalone `$$endif` line to JXLT's `$$end` syntax before compilation. Original line separators and static text are preserved.
+
+The three reported errors are addressed by this normalization. This is a source-level correction only; Maven verification remains pending until the project owner reruns the full test suite.
+
+### File-change inventory — T03 regression-fix package
+
+**Modified**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `RELEASE-NOTES.md`
+
+**Added**
+- None
+
+**Deleted**
+- None
+
+
+## JEXL-004-T03 — Conditional directive parser correction
+
+The T03 conditional syntax is translated into native JEXL block statements before JXLT compilation. The accepted PoC forms remain `$$if (condition)`, `$$else`, and `$$endif`; they are translated respectively to `$$ if (condition) {`, `$$ } else {`, and `$$ }`. Native block syntax supports nested conditional sections and avoids treating `endif`/`end` as unresolved JEXL variables.
+
+This correction is a packaging/regression-fix iteration. The Maven project version remains `0.8.0`. ZIP integrity is checked; Maven verification remains pending user execution.
+
+### File change inventory — this correction
+
+**Modified**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `RELEASE-NOTES.md`
+
+**Added**
+- None
+
+**Deleted**
+- None
+
+
+## JEXL-004-T03 — Line-ending normalization defect correction
+
+A deeper review of the repeated T03 failures identified an escaping defect in `normalizeConditionalDirectives`: the line-splitting and line-ending checks used regex/string literals that matched literal backslash sequences rather than actual newline characters. Consequently, a multi-line conditional template was processed as one line, corrupting the translated condition and causing JXLT compilation to fail. The renderer now splits on actual LF boundaries and preserves LF, CRLF, and CR line endings while translating each directive independently. A CRLF regression test was added.
+
+**Verification:** ZIP integrity checked. Maven tests have not been executed in this environment; project-owner verification remains required.
+
+### File-change inventory — this correction
+
+**Modified**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRendererTest.java`
+- `RELEASE-NOTES.md`
+
+**Added**
+- None
+
+**Deleted**
+- None

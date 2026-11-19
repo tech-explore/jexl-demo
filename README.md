@@ -61,7 +61,7 @@ The default run demonstrates arithmetic, comparisons, conditional expressions, b
 
 - `RestrictedJexlEngine` — central engine configuration.
 - `RenderingContext` — immutable input boundary that rejects arbitrary Java object types.
-- `ExpressionTemplateRenderer` — JXLT-backed static-text and `${expression}` composition harness with bounded output.
+- `ExpressionTemplateRenderer` — JXLT-backed static-text, `${expression}` interpolation and validated conditional-section composition with bounded execution and output.
 - `JexlExpressionDemo` — standalone console demonstration.
 - `src/test` — automated functional and security regression tests.
 - `docs` — security threat model and PoC test plan.
@@ -220,3 +220,24 @@ JEXL-004 evaluates Apache Commons JEXL Template Language (JXLT) for safe composi
 - [Apache Commons JEXL 3.7.1 API documentation](https://commons.apache.org/proper/commons-jexl/apidocs/)
 - [Apache Commons JEXL changes and release notes](https://commons.apache.org/proper/commons-jexl/changes.html)
 - [Apache Commons JEXL project documentation](https://commons.apache.org/proper/commons-jexl/)
+
+
+## Template composition (JEXL-004)
+
+The rendering PoC supports static text, `${...}` / `#{...}` interpolation, and JXLT conditional sections using `$$if (condition)`, `$$else`, and `$$endif`. Nested conditional sections are supported. The renderer validates conditional directive structure and condition-expression complexity before JXLT compilation. Unsupported directives (including iteration, which is deferred to JEXL-004-T04) are rejected. Missing condition variables fail under the configured strict JEXL behavior. Template execution remains subject to the bounded executor and rendered output writer.
+
+Example:
+
+```text
+$$if (enabled)
+Hello ${recipientName}, your request is ready.
+$$else
+Your request is not currently enabled.
+$$endif
+```
+
+See [`docs/JEXL-004-JXLT-ASSESSMENT.md`](docs/JEXL-004-JXLT-ASSESSMENT.md) and [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md).
+
+## Release documentation SOP
+
+Every change to `RELEASE-NOTES.md` must include a file-change inventory for the complete increment, with separate **Modified**, **Added**, and **Deleted** lists. Use project-root-relative paths. Explicitly write `None` for an empty category. Keep this inventory synchronized with the actual packaged change set.

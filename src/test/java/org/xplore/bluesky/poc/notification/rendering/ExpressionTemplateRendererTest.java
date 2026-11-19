@@ -29,11 +29,69 @@ class ExpressionTemplateRendererTest {
         }
     }
 
-    @Test void rejectsScriptDirectivesUntilConditionalAndIterationTasks() {
+    @Test void rendersIfBranchWhenConditionIsTrue() {
+        try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
+            String template = "$$if (enabled)\nHello ${name}\n$$else\nNot enabled\n$$endif";
+            assertEquals("Hello Alex\n", renderer.render(template,
+                    new RenderingContext(Map.of("enabled", true, "name", "Alex"))));
+        }
+    }
+
+    @Test void rendersElseBranchWhenConditionIsFalse() {
+        try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
+            String template = "$$if (enabled)\nEnabled\n$$else\nDisabled\n$$endif";
+            assertEquals("Disabled\n", renderer.render(template,
+                    new RenderingContext(Map.of("enabled", false))));
+        }
+    }
+
+    @Test void rendersConditionalSectionsWithWindowsLineEndings() {
+        try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
+            String template = "$$if (enabled)\r\nEnabled\r\n$$else\r\nDisabled\r\n$$endif";
+            assertEquals("Enabled\r\n", renderer.render(template,
+                    new RenderingContext(Map.of("enabled", true))));
+        }
+    }
+
+    @Test void supportsNestedConditionalSections() {
+        try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
+            String template = "$$if (enabled)\n$$if (priority)\nUrgent\n$$else\nNormal\n$$endif\n$$else\nOff\n$$endif";
+            assertEquals("Urgent\n", renderer.render(template,
+                    new RenderingContext(Map.of("enabled", true, "priority", true))));
+        }
+    }
+
+    @Test void rejectsUnmatchedConditionalDirectivesBeforeCompilation() {
         try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
             assertThrows(ExpressionValidationException.class,
-                    () -> renderer.render("$$ if (enabled) {\nHello\n$$ }",
+                    () -> renderer.render("$$if (enabled)\nHello", new RenderingContext(Map.of("enabled", true))));
+            assertThrows(ExpressionValidationException.class,
+                    () -> renderer.render("$$else\nHello\n$$endif", new RenderingContext(Map.of())));
+            assertThrows(ExpressionValidationException.class,
+                    () -> renderer.render("$$if (enabled)\nA\n$$else\nB\n$$else\nC\n$$endif",
                             new RenderingContext(Map.of("enabled", true))));
+        }
+    }
+
+    @Test void rejectsUnsupportedTemplateDirectives() {
+        try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
+            assertThrows(ExpressionValidationException.class,
+                    () -> renderer.render("$$for (item : items)\n${item}\n$$endfor", new RenderingContext(Map.of())));
+        }
+    }
+
+    @Test void rejectsInvalidConditionalExpressionBeforeTemplateCompilation() {
+        try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
+            assertThrows(ExpressionValidationException.class,
+                    () -> renderer.render("$$if (enabled &&)\nHello\n$$endif",
+                            new RenderingContext(Map.of("enabled", true))));
+        }
+    }
+
+    @Test void missingConditionVariableFailsPredictablyAtRenderTime() {
+        try (var renderer = new ExpressionTemplateRenderer(RestrictedJexlEngine.create())) {
+            assertThrows(RuntimeException.class,
+                    () -> renderer.render("$$if (missingFlag)\nHello\n$$endif", new RenderingContext(Map.of())));
         }
     }
 
