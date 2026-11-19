@@ -268,3 +268,26 @@ Logging must remain observational: logger configuration or output must not alter
 - Verify concurrent compilation is serialized and deduplicated.
 - Verify existing expression length and lexical complexity limits still apply before compilation.
 - Run the full suite with `mvn clean test`; this release archive has not been independently verified by the assistant's environment.
+
+## JEXL-004 — Template composition (target 0.8.0)
+
+| Task | Coverage introduced | Status |
+|---|---|---|
+| T01 | JXLT capability, security and resource-control assessment; approved JXLT decision | Documented |
+| T02 | Static text, multiple `${...}` expressions, expression composition, directive rejection, bounded output writer | Implemented; owner verification pending |
+| T03 | If/else, nested conditions, boolean conditions and missing/invalid condition behavior | Open |
+| T04 | Simple/nested iteration, empty/missing collections and iteration limits | Open |
+| T05 | Determinism, context immutability and stable rendered snapshots | Open |
+| T06 | Pebble fallback evaluation only if JXLT fails an acceptance criterion | Conditional/deferred |
+
+Run the full regression suite with `mvn clean test`. T02 must not be considered closed until the project owner confirms the complete suite passes locally. The assistant packaging check does not substitute for Maven execution.
+
+
+## JEXL-004 T02 regression coverage
+
+- Verify embedded expressions are complexity-validated before JXLT compilation.
+- Verify expression-length limits apply to each embedded expression, preserving the established boundary behavior.
+- Verify static template text is not incorrectly counted as expression source.
+- Verify rendered output limits apply during writes and surface `RenderedOutputLimitException` rather than JXLT wrapper exceptions.
+- Verify interpolation and static text composition continue to use the isolated context and bounded execution executor.
+- Verify script directives remain rejected until their dedicated T03/T04 implementation.

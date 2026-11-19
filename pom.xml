@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>org.xplore.bluesky.poc</groupId><artifactId>jexl-expression-demo</artifactId><version>0.7.1</version>
+  <groupId>org.xplore.bluesky.poc</groupId><artifactId>jexl-expression-demo</artifactId><version>0.8.0</version>
   <name>Standalone JEXL Expression Demo</name>
   <description>Standalone, domain-neutral console demo and experimental JEXL security validation harness.</description>
   <properties><maven.compiler.release>21</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding><jexl.version>3.7.1</jexl.version><junit.version>5.11.4</junit.version><slf4j.version>2.0.17</slf4j.version><log4j2.version>2.25.3</log4j2.version><lombok.version>1.18.42</lombok.version></properties>

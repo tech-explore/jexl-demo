@@ -1,7 +1,7 @@
 # JEXL Demo — Consolidated Release Notes
 
 **Project:** JEXL Demo  
-**Project version:** 0.6.0 (JEXL-002.1 logging foundation)  
+**Project version:** 0.8.0 (JEXL-004 template composition — T02 working increment)  
 **Java:** 21  
 **Apache Commons JEXL:** 3.7.1  
 **Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.6.0`  
@@ -243,3 +243,36 @@ The logging implementation deliberately excludes expression source, context valu
 - Corrected the complexity-control regression test to exceed the configured default nesting limit (16) rather than using a four-level expression that is valid under the existing configuration.
 - No production behavior, security policy, resource-control defaults, or expression semantics changed.
 - Updated the project version and README version metadata.
+
+## Version 0.8.0 — JEXL-004 (in progress)
+
+- Evaluated JXLT capabilities for static/dynamic composition, conditional blocks, iteration and nested sections.
+- Recorded the JXLT capability, security and resource-control assessment in `docs/JEXL-004-JXLT-ASSESSMENT.md`.
+- Approved JXLT 3.7.1 backed by the existing restricted JEXL engine; Pebble remains a fallback only.
+- Replaced the minimal interpolation harness with JXLT template rendering for static text and multiple `${...}` expressions.
+- Added a bounded writer that enforces the configured rendered-output maximum during output production.
+- Kept `$$` script directives disabled in T02 pending dedicated conditional and iteration controls.
+- Preserved the existing bounded execution executor and isolated rendering context.
+
+JEXL-004 T02 is implemented in this package but remains subject to the project owner's local `mvn clean test` verification. T03–T06 remain open.
+
+
+## 6. JEXL-004 — Template composition (v0.8.0 working increment)
+
+### T01 — JXLT capability assessment and decision
+
+- Evaluated JXLT expression interpolation and template directives for static/dynamic composition, conditions and iteration.
+- Selected JXLT as the template composition mechanism, subject to explicit template validation and execution safeguards.
+- Documented the assessment, security implications, supported scope, unsupported constructs and Pebble fallback criteria in `docs/JEXL-004-JXLT-ASSESSMENT.md`.
+- Added official Apache JEXL API, project and release-note links to the README.
+
+### T02 — Simple template composition
+
+- Replaced the hand-written interpolation loop with JXLT template evaluation.
+- Supports static text and multiple dynamic expressions in one template.
+- Preserves a fresh isolated context per render and the existing bounded execution executor.
+- Enforces expression length, lexical complexity and output limits.
+- Rejects script directives in T02; directive support is deferred to T03/T04 with dedicated validation.
+- Corrected regression issues found in the first T02 user test run: complexity validation is applied to embedded expressions before JXLT compilation; expression-length limits apply to each expression rather than the entire static template; and output-limit exceptions are unwrapped from JXLT's wrapper exception.
+
+**Verification:** The project owner reported the first T02 `mvn clean test` run with 5 failures/errors. This correction archive has ZIP integrity checked only; Maven verification remains pending.

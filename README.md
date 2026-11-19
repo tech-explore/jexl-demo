@@ -1,6 +1,6 @@
 # Standalone JEXL Expression Demo
 
-**Version:** 0.7.1  
+**Version:** 0.8.0  
 **Status:** Experimental — non-production  
 **Purpose:** A domain-neutral console demonstration of Apache Commons JEXL 3.7.1, with a deny-by-default security configuration retained from the isolated PoC.
 
@@ -61,7 +61,7 @@ The default run demonstrates arithmetic, comparisons, conditional expressions, b
 
 - `RestrictedJexlEngine` — central engine configuration.
 - `RenderingContext` — immutable input boundary that rejects arbitrary Java object types.
-- `ExpressionTemplateRenderer` — minimal `${expression}` interpolation harness; not a production template language.
+- `ExpressionTemplateRenderer` — JXLT-backed static-text and `${expression}` composition harness with bounded output.
 - `JexlExpressionDemo` — standalone console demonstration.
 - `src/test` — automated functional and security regression tests.
 - `docs` — security threat model and PoC test plan.
@@ -197,3 +197,26 @@ JEXL-002 T01–T08 are closed based on project-owner confirmation that `mvn clea
 `ExpressionCompiler` separates validation/compilation from evaluation. `validate(source)` performs the existing lexical/resource checks and JEXL syntax parsing without evaluating. `compile(source)` returns a reusable compiled expression. A synchronized access-ordered LRU cache bounds retained compiled expressions (default capacity: 256); pass a different capacity to tune it, or `0` to disable caching. Cache metrics expose size, capacity, compilation count, and cache hits. Cache operations are serialized to prevent duplicate concurrent compilation for the same expression.
 
 Syntax failures use `ExpressionValidationException` with a stable error code and a source-free message. Do not expose parser internals or expression source in external error responses. Compilation and cache reuse do not bypass the existing sandbox, input limits, or bounded evaluation executor.
+
+## JEXL-004 — JXLT template composition
+
+The JEXL-004 implementation uses `JxltEngine.Template` from the existing Apache Commons JEXL 3.7.1 dependency, backed by the project's existing restricted `JexlEngine`. The current T02 increment supports static text and `${...}` interpolation. Script directives (`$$`) remain disabled until their dedicated conditional and iteration tasks introduce directive validation and resource controls.
+
+The capability assessment, security implications, resource-control requirements, unsupported constructs and approved JXLT decision are documented in [`docs/JEXL-004-JXLT-ASSESSMENT.md`](docs/JEXL-004-JXLT-ASSESSMENT.md).
+
+Official references:
+
+- [Apache Commons JEXL 3.7.1 API and JXLT overview](https://commons.apache.org/proper/commons-jexl/apidocs/org/apache/commons/jexl3/package-summary.html)
+- [JxltEngine.Template API](https://commons.apache.org/proper/commons-jexl/apidocs/org/apache/commons/jexl3/JxltEngine.Template.html)
+- [JxltEngine API](https://commons.apache.org/proper/commons-jexl/apidocs/org/apache/commons/jexl3/JxltEngine.html)
+- [JEXL 3.7.1 release notes](https://commons.apache.org/proper/commons-jexl/changes.html)
+- [JexlPermissions API](https://commons.apache.org/proper/commons-jexl/apidocs/org/apache/commons/jexl3/introspection/JexlPermissions.html)
+
+
+## JXLT reference documentation
+
+JEXL-004 evaluates Apache Commons JEXL Template Language (JXLT) for safe composition of static text and dynamic expressions. The capability assessment, security decision, limitations and implementation safeguards are documented in `docs/JEXL-004-JXLT-ASSESSMENT.md`.
+
+- [Apache Commons JEXL 3.7.1 API documentation](https://commons.apache.org/proper/commons-jexl/apidocs/)
+- [Apache Commons JEXL changes and release notes](https://commons.apache.org/proper/commons-jexl/changes.html)
+- [Apache Commons JEXL project documentation](https://commons.apache.org/proper/commons-jexl/)
