@@ -225,3 +225,21 @@ JEXL-002 T01–T08 are complete and passed based on project-owner confirmation. 
 The logging implementation deliberately excludes expression source, context values, rendered content, credentials, and exception messages from operational log events. Logging is diagnostic only and does not replace evaluation outcomes or error handling.
 
 **Release:** `0.6.0` is the proposed version for JEXL-002.1, pending project-owner `mvn clean test` verification.
+
+
+## 0.7.0 — JEXL-003: Expression Compilation, Validation and Reuse
+
+- Added a separate expression validation and compilation API.
+- Added safe syntax diagnostics with stable error codes and no source disclosure.
+- Added a bounded, synchronized LRU cache for compiled expressions (default capacity 256; configurable; zero disables caching).
+- Added cache metrics and explicit cache clearing.
+- Integrated compiled-expression reuse into template rendering.
+- Added tests for syntax validation, cache reuse, LRU eviction, disabled caching, complexity rejection, and concurrent compilation.
+- Preserved existing sandbox restrictions, resource controls, execution isolation, recovery behavior, and logging safeguards.
+- Removed obsolete `COMMIT-MESSAGE*.md` and `REPACKAGE-NOTES*.md` files as requested.
+
+## 0.7.1 — JEXL-003 complexity-test correction
+
+- Corrected the complexity-control regression test to exceed the configured default nesting limit (16) rather than using a four-level expression that is valid under the existing configuration.
+- No production behavior, security policy, resource-control defaults, or expression semantics changed.
+- Updated the project version and README version metadata.

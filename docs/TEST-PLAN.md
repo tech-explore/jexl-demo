@@ -256,3 +256,15 @@ A passing suite validates the implemented scenarios; it does not demonstrate har
 | L-06 | Regression | Existing functional, security, resource and recovery tests remain unchanged and pass | `mvn clean test` |
 
 Logging must remain observational: logger configuration or output must not alter expression results, timeout handling, or recovery behaviour.
+
+
+## JEXL-003 — Compilation and cache validation
+
+- Verify valid expressions pass syntax validation without evaluation.
+- Verify malformed syntax returns `JEXL_SYNTAX_INVALID` without exposing source text.
+- Verify compiled expressions are reused from cache.
+- Verify LRU eviction keeps cache size at or below configured capacity.
+- Verify zero capacity disables caching.
+- Verify concurrent compilation is serialized and deduplicated.
+- Verify existing expression length and lexical complexity limits still apply before compilation.
+- Run the full suite with `mvn clean test`; this release archive has not been independently verified by the assistant's environment.

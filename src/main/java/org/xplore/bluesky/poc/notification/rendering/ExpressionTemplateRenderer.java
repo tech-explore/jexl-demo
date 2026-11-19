@@ -9,7 +9,6 @@ import org.apache.commons.jexl3.JexlEngine;
 import org.apache.commons.jexl3.MapContext;
 import org.xplore.bluesky.poc.jexl.resource.ResourceControlConfig;
 import org.xplore.bluesky.poc.jexl.resource.BoundedExpressionExecutor;
-import org.xplore.bluesky.poc.jexl.resource.ExpressionComplexityValidator;
 
 /** Minimal ${expression} harness; not a production template language. */
 @Slf4j
@@ -17,7 +16,7 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
     private static final Pattern EXPRESSION = Pattern.compile("\\$\\{([^{}]+)}");
     private final JexlEngine engine;
     private final ResourceControlConfig resourceControlConfig;
-    private final ExpressionComplexityValidator complexityValidator;
+    private final ExpressionCompiler expressionCompiler;
     private final BoundedExpressionExecutor executionExecutor;
 
     public ExpressionTemplateRenderer(JexlEngine engine) {
@@ -27,7 +26,7 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
     public ExpressionTemplateRenderer(JexlEngine engine, ResourceControlConfig resourceControlConfig) {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.resourceControlConfig = Objects.requireNonNull(resourceControlConfig, "resourceControlConfig");
-        this.complexityValidator = new ExpressionComplexityValidator(resourceControlConfig);
+        this.expressionCompiler = new ExpressionCompiler(engine, resourceControlConfig);
         this.executionExecutor = new BoundedExpressionExecutor(
                 resourceControlConfig.maxConcurrentEvaluations());
     }
@@ -48,19 +47,9 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
         while (matcher.find()) {
             appendWithinLimit(output, template.substring(cursor, matcher.start()));
             String expressionSource = matcher.group(1);
-            if (expressionSource.length() > resourceControlConfig.maxExpressionLength()) {
-                log.warn("JEXL expression rejected; evaluationId={}, reason=source_length_limit", evaluationId);
-                throw new IllegalArgumentException("Expression source exceeds configured maximum of "
-                        + resourceControlConfig.maxExpressionLength() + " characters");
-            }
-            try {
-                complexityValidator.validate(expressionSource);
-            } catch (IllegalArgumentException exception) {
-                log.warn("JEXL expression rejected; evaluationId={}, reason=complexity_validation", evaluationId);
-                throw exception;
-            }
+            org.apache.commons.jexl3.JexlExpression compiledExpression = expressionCompiler.compile(expressionSource);
             Object value = executionExecutor.execute(
-                    () -> engine.createExpression(expressionSource).evaluate(context),
+                    () -> compiledExpression.evaluate(context),
                     resourceControlConfig.executionTimeout());
             appendWithinLimit(output, value == null ? "" : String.valueOf(value));
             cursor = matcher.end();

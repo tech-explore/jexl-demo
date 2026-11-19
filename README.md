@@ -1,6 +1,6 @@
 # Standalone JEXL Expression Demo
 
-**Version:** 0.6.0  
+**Version:** 0.7.1  
 **Status:** Experimental — non-production  
 **Purpose:** A domain-neutral console demonstration of Apache Commons JEXL 3.7.1, with a deny-by-default security configuration retained from the isolated PoC.
 
@@ -190,3 +190,10 @@ The consolidated execution-safety assessment is available in [`docs/EXECUTION-SA
 The report concludes that the current bounded in-process executor is a best-effort control, not a hard CPU or heap sandbox. Strong containment of hostile or non-cooperative expressions requires a supervised process/container boundary with operating-system resource limits.
 
 JEXL-002 T01–T08 are closed based on project-owner confirmation that `mvn clean test` passed against the T08 recovery-flowchart archive. The completed JEXL-002 baseline is 0.5.0; JEXL-002.1 logging foundation is proposed as 0.6.0 pending local verification.
+
+
+## Expression compilation and reuse (JEXL-003)
+
+`ExpressionCompiler` separates validation/compilation from evaluation. `validate(source)` performs the existing lexical/resource checks and JEXL syntax parsing without evaluating. `compile(source)` returns a reusable compiled expression. A synchronized access-ordered LRU cache bounds retained compiled expressions (default capacity: 256); pass a different capacity to tune it, or `0` to disable caching. Cache metrics expose size, capacity, compilation count, and cache hits. Cache operations are serialized to prevent duplicate concurrent compilation for the same expression.
+
+Syntax failures use `ExpressionValidationException` with a stable error code and a source-free message. Do not expose parser internals or expression source in external error responses. Compilation and cache reuse do not bypass the existing sandbox, input limits, or bounded evaluation executor.
