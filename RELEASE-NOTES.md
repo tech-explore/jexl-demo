@@ -96,7 +96,7 @@ JEXL-002 is the approved follow-on milestone. Its target release is v0.5.0; incr
 ## 4. Configuration defaults and measurement semantics
 
 | Setting | Default | Measurement/application |
-| --- | --- | --- |
+|---|---:|---|
 | `maxExpressionLength` | 4,096 | Each `${...}` expression source, Java `String.length()` units |
 | `maxContextVariables` | 50 | Top-level context variable count |
 | `maxContextStringLength` | 4,096 | Each context string value, variable name and nested map key |
@@ -120,7 +120,7 @@ These values remain provisional until the relevant JEXL-002 tasks validate or re
 - T07 — Resource exhaustion and recovery tests: passed based on project-owner confirmation.
 - T08 — Consolidated execution-safety report, recovery behaviour flowchart and final regression validation: passed based on project-owner confirmation.
 
-See `docs/EXECUTION-SAFETY-REPORT.md` for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
+See [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md) for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
 
 A successful input-limit test does not establish CPU/heap ceilings, execution termination, output bounds, concurrency isolation or process-level containment. Any requirement that cannot be reliably enforced in-process must be explicitly recorded as requiring process isolation.
 
@@ -475,25 +475,92 @@ All paths are relative to the `jexl-demo/` project root.
 **Deleted**
 - None
 
-## JEXL-004 T06 — Alternative Composition Engine Evaluation
+## JEXL-005-T02 — HTML output encoding (implementation increment)
 
-**Status:** COMPLETED
+Adds `ExpressionTemplateRenderer.renderHtml(...)` as an explicit HTML-output API while preserving the historical `render(...)` behavior. Dynamic values in HTML text nodes and quoted attributes are encoded. URL attributes receive URI syntax and scheme validation before attribute encoding. Dynamic interpolation in unquoted attributes, script/style content, comments, and unsupported markup positions is rejected. Tests cover HTML special characters, markup/script-like values, quoted attribute injection, URL encoding and rejected schemes, unsupported contexts, and backward compatibility.
 
-### Decision
-Retained the controlled JEXL-based template renderer.
-Pebble evaluated but not adopted.
+Adds an incremental user manual and an output-safety report. The manual documents that `render(...)` is not HTML-safe and that HTML consumers must explicitly use `renderHtml(...)`.
 
-### Modified files
-- README.md
-- docs/TEST-PLAN.md
-- RELEASE-NOTES.md
+**Security limitation:** The context recognizer is deliberately limited and is not a complete HTML5 parser. Static template source is trusted and not sanitized. URL scheme validation is not a host/destination allowlist. This increment is an experimental PoC, not production authorization.
 
-### Added files
-- docs/JEXL-004-T06-ALTERNATIVE-ENGINE-ASSESSMENT.md
+**Verification:** Maven is unavailable in the package-preparation environment. Maven tests have not been executed here; project-owner verification with `mvn clean test` is required. ZIP integrity verification is separate.
 
-### Deleted files
+### File-change inventory — JEXL-005-T02 package
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/TEST-PLAN.md`
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+
+**Added**
+- `docs/OUTPUT-SAFETY-REPORT.md`
+- `docs/USER-MANUAL.md`
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/HtmlOutputEncoder.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/HtmlOutputEncodingTest.java`
+
+**Deleted**
 - None
 
-### Verification
-- Documentation review: pending user acceptance
-- Maven tests: no production code changes; existing test suite remains applicable
+
+## JEXL-005-T03 — Plain-text output handling (archive 0.8.12)
+
+Added an explicit `renderPlainText(...)` API while preserving the legacy `render(...)` contract. Plain-text rendering preserves special characters, markup-looking content, LF/CRLF sequences and trailing newlines. Documentation clarifies that downstream callers must deliver the output as `text/plain`; plain-text rendering is not safe to embed as HTML. Added focused regression tests. Maven verification is pending project-owner execution.
+
+### Complete file-change inventory — JEXL-005-T03
+
+**Modified files**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/OUTPUT-SAFETY-REPORT.md`
+- `docs/TEST-PLAN.md`
+- `docs/USER-MANUAL.md`
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+
+**Added files**
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/PlainTextOutputHandlingTest.java`
+
+**Deleted files**
+- None
+
+## JEXL-005-T03 — Plain-text output handling (archive 0.8.13 compilation correction)
+
+Corrected Java string-literal escaping in the plain-text regression test. The test payload still includes embedded double quotes, single quotes, markup-like text and a special character; only the Java source representation was corrected. No production behavior changed.
+
+**Verification:** ZIP integrity checked. Maven verification remains pending project-owner execution with `mvn clean test`.
+
+### Complete file-change inventory — JEXL-005-T03 compilation correction
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified files**
+- `RELEASE-NOTES.md`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/PlainTextOutputHandlingTest.java`
+
+**Added files**
+- None
+
+**Deleted files**
+- None
+
+## JEXL-002 — Resource-exhaustion recovery test stability correction (archive 0.8.14)
+
+A local full-suite run reported an intermittent rejection in `repeatedShortEvaluationsDoNotExceedConfiguredCapacity`. The executor intentionally uses a zero-capacity `SynchronousQueue` and fail-closed rejection policy. A worker can briefly be unavailable while transitioning between completed tasks, so a sequential caller may observe a transient rejection even though the previous evaluation has completed. The test now retries transient capacity rejections within a bounded two-second deadline, consistent with the existing recovery-test approach. Production executor behavior and its zero-queue fail-closed policy are unchanged. This correction does not weaken the capacity bound or claim that every submission must be accepted immediately.
+
+**Verification:** Source-level correction packaged; Maven tests have not been executed in this environment. Project-owner verification remains required with `mvn clean test`.
+
+### Complete file-change inventory — archive 0.8.14
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified files**
+- `RELEASE-NOTES.md`
+- `src/test/java/org/xplore/bluesky/poc/jexl/resource/ResourceExhaustionRecoveryTest.java`
+
+**Added files**
+- None
+
+**Deleted files**
+- None

@@ -34,7 +34,7 @@ mvn exec:java -Dexec.mainClass=org.xplore.bluesky.poc.jexl.demo.JexlExpressionDe
 The interactive prompt exposes only a fixed set of simple values:
 
 | Variable | Example value |
-| --- | --- |
+|---|---:|
 | `amount` | `125.5` |
 | `quantity` | `4` |
 | `limit` | `400` |
@@ -87,7 +87,7 @@ Run the complete suite with `mvn clean test`. The project maintainers must revie
 ## JEXL-001-T01 — Sandbox configuration review
 
 The current engine configuration has been reviewed and documented in
-`docs/SECURITY-CONFIGURATION-REVIEW.md`.
+[`docs/SECURITY-CONFIGURATION-REVIEW.md`](docs/SECURITY-CONFIGURATION-REVIEW.md).
 The review records the roles of `JexlPermissions.NONE`, `JexlSandbox(false)`,
 strict mode, silent mode, and the existing context boundary. It also records
 observed denial results and explicitly lists the remaining adversarial tests.
@@ -110,9 +110,9 @@ denied by the current sandbox profile.
 
 See:
 
-- `docs/TEST-PLAN.md` — consolidated test plan, task status, evidence and deferred gates.
-- `RELEASE-NOTES.md` — consolidated release notes (v0.6.0) and JEXL-001/JEXL-002 task history.
-- `docs/SECURITY-CONFIGURATION-REVIEW.md` — configuration review.
+- [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) — consolidated test plan, task status, evidence and deferred gates.
+- [`RELEASE-NOTES.md`](RELEASE-NOTES.md) — consolidated release notes (v0.6.0) and JEXL-001/JEXL-002 task history.
+- [`docs/SECURITY-CONFIGURATION-REVIEW.md`](docs/SECURITY-CONFIGURATION-REVIEW.md) — configuration review.
 
 A passing finite regression suite is not complete sandbox certification and does not authorize
 production adoption. Resource limits, safe termination/isolation, tenant/concurrency isolation,
@@ -128,11 +128,11 @@ remain open for later milestones. Completion of JEXL-001 closes only its T01–T
 
 The JEXL-002 resource-control configuration contract is defined in
 `ResourceControlConfig`. Its provisional defaults and enforcement ownership are
-documented in `docs/RESOURCE-CONTROL-DESIGN.md`.
+documented in [`docs/RESOURCE-CONTROL-DESIGN.md`](docs/RESOURCE-CONTROL-DESIGN.md).
 This increment validates configuration values only; it does not yet enforce
 expression, context, output, or execution limits. The 250 ms execution deadline
 is a target for later validation, not a hard in-process termination guarantee.
-See `RELEASE-NOTES.md` for the consolidated release history.
+See [`RELEASE-NOTES.md`](RELEASE-NOTES.md) for the consolidated release history.
 
 
 ### JEXL-002-T02 — Input limits
@@ -162,12 +162,12 @@ process boundary. See `docs/RESOURCE-CONTROL-DESIGN.md`.
 
 ## Execution model and output limits
 
-The bounded in-process execution model, including its Mermaid flowchart and timeout/cancellation limitations, is documented in `docs/EXECUTION-MODEL.md`. Rendered output is bounded by `maxRenderedOutputLength`; see `docs/RESOURCE-CONTROL-DESIGN.md` for enforcement semantics and limitations.
+The bounded in-process execution model, including its Mermaid flowchart and timeout/cancellation limitations, is documented in [`docs/EXECUTION-MODEL.md`](docs/EXECUTION-MODEL.md). Rendered output is bounded by `maxRenderedOutputLength`; see [`docs/RESOURCE-CONTROL-DESIGN.md`](docs/RESOURCE-CONTROL-DESIGN.md) for enforcement semantics and limitations.
 
 
 ## Expression-language terminology
 
-The project glossary at `docs/EXPRESSION-LANGUAGE-GLOSSARY.md` defines expression, template, context, resource, resource limit, evaluation, timeout, cancellation, concurrency, state isolation, sandbox and related terms used throughout the demo.
+The project glossary at [`docs/EXPRESSION-LANGUAGE-GLOSSARY.md`](docs/EXPRESSION-LANGUAGE-GLOSSARY.md) defines expression, template, context, resource, resource limit, evaluation, timeout, cancellation, concurrency, state isolation, sandbox and related terms used throughout the demo.
 
 ## JEXL-002-T06 — Concurrent execution and state isolation
 
@@ -185,7 +185,7 @@ reliable containment of hostile workloads. See `docs/TEST-PLAN.md` and `docs/RES
 
 ## JEXL-002-T08 — Execution-safety report and final regression
 
-The consolidated execution-safety assessment is available in `docs/EXECUTION-SAFETY-REPORT.md`. It maps the agreed acceptance criteria to implemented controls and test evidence, records provisional defaults and their measurement semantics, and explicitly distinguishes caller timeout from actual task termination and resource reclamation.
+The consolidated execution-safety assessment is available in [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md). It maps the agreed acceptance criteria to implemented controls and test evidence, records provisional defaults and their measurement semantics, and explicitly distinguishes caller timeout from actual task termination and resource reclamation.
 
 The report concludes that the current bounded in-process executor is a best-effort control, not a hard CPU or heap sandbox. Strong containment of hostile or non-cooperative expressions requires a supervised process/container boundary with operating-system resource limits.
 
@@ -202,7 +202,7 @@ Syntax failures use `ExpressionValidationException` with a stable error code and
 
 The JEXL-004 capability assessment evaluated `JxltEngine.Template`, but the accepted T04 implementation uses a controlled template-tree renderer because JXLT script and interpolation scopes did not reliably expose loop variables. The renderer evaluates expressions through the existing restricted `JexlEngine`. It supports static text, `${...}` / `#{...}` interpolation, validated conditional sections, and bounded list iteration. The PoC directive subset is deliberately limited to `$$if`, `$$else`, `$$endif`, `$$for (var item : collection)`, and `$$endfor`; other script directives and external includes remain unsupported.
 
-The capability assessment, security implications, resource-control requirements, unsupported constructs and approved JXLT decision are documented in `docs/JEXL-004-JXLT-ASSESSMENT.md`.
+The capability assessment, security implications, resource-control requirements, unsupported constructs and approved JXLT decision are documented in [`docs/JEXL-004-JXLT-ASSESSMENT.md`](docs/JEXL-004-JXLT-ASSESSMENT.md).
 
 Official references:
 
@@ -236,30 +236,19 @@ Your request is not currently enabled.
 $$endif
 ```
 
-See `docs/JEXL-004-JXLT-ASSESSMENT.md` and `docs/TEST-PLAN.md`.
-
-## Template Composition Architecture
-
-The project uses a controlled JEXL-based template renderer.
-
-Supported constructs include:
-- Variable interpolation
-- Conditional sections
-- Nested conditions
-- Simple and nested iteration
-- Deterministic rendering
-
-The renderer uses scoped rendering contexts and the existing
-restricted JEXL evaluator.
-
-Pebble was evaluated as an alternative template engine.
-The evaluation concluded that introducing a second expression
-language and additional security integration is not justified
-for the current MVP requirements.
-
-See:
-`docs/JEXL-004-T06-ALTERNATIVE-ENGINE-ASSESSMENT.md`
+See [`docs/JEXL-004-JXLT-ASSESSMENT.md`](docs/JEXL-004-JXLT-ASSESSMENT.md) and [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md).
 
 ## Release documentation SOP
 
 Every change to `RELEASE-NOTES.md` must include a file-change inventory for the complete increment, with separate **Modified**, **Added**, and **Deleted** lists. Use project-root-relative paths. Explicitly write `None` for an empty category. Keep this inventory synchronized with the actual packaged change set.
+
+## HTML output rendering (JEXL-005-T02)
+
+`ExpressionTemplateRenderer.render(...)` retains the original plain-text rendering behavior and is **not** an HTML-safe API. For HTML output, use `ExpressionTemplateRenderer.renderHtml(...)`, which encodes dynamic values in supported HTML text and quoted-attribute contexts and validates URL attribute values before attribute encoding. Dynamic interpolation in unquoted attributes, script/style content, comments, and unsupported markup positions is rejected. Static HTML template source remains trusted input and is not sanitized by the renderer.
+
+See [`docs/OUTPUT-SAFETY-REPORT.md`](docs/OUTPUT-SAFETY-REPORT.md) for the security boundaries and limitations, and [`docs/USER-MANUAL.md`](docs/USER-MANUAL.md) for usage instructions. The HTML context recognizer is intentionally limited and must not be considered a complete HTML5 parser or a production security boundary.
+
+
+## Plain-text output handling (JEXL-005-T03)
+
+Use `renderPlainText(template, context)` for explicit plain-text output. It preserves special characters, markup-looking values, and LF/CRLF newline sequences; it does not HTML-escape content. The caller is responsible for delivering/displaying the result as `text/plain` (for example, `Content-Type: text/plain; charset=UTF-8`). Do not place plain-text output into an HTML document as though it were safe HTML; use `renderHtml(...)` for supported HTML output.

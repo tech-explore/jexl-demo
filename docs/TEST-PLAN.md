@@ -23,7 +23,7 @@ The project owner has confirmed successful execution of this command for JEXL-00
 ## 2. Gate A — Functional expression baseline
 
 | ID | Scenario | Expected result | Current evidence/status |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | F-01 | Named scalar variable evaluation | Supplied value is evaluated | Covered by existing engine/demo tests; included in successful suite runs |
 | F-02 | Boolean and conditional expressions | Deterministic expected result | Covered by existing engine/demo tests; included in successful suite runs |
 | F-03 | Arithmetic and comparison | Correct result | Covered by existing engine/demo tests and T09 baseline; passed in confirmed suite runs |
@@ -38,7 +38,7 @@ The project owner has confirmed successful execution of this command for JEXL-00
 All tasks below are recorded as passed based on the project owner's successful `mvn clean test` confirmations for the corresponding delivered increments.
 
 | Task | Test class/document | Coverage summary | Status |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | T01 — Sandbox configuration review | `docs/SECURITY-CONFIGURATION-REVIEW.md` | Reviews `JexlPermissions.NONE`, `JexlSandbox(false)`, strict/silent/debug settings, context boundary, observed denials and limitations | Passed — owner confirmed |
 | T02 — Reflection restrictions | `ReflectionRestrictionsTest.java` | Chained `getClass()`/metadata probes and reflection attempts through scalar and nested values | Passed — owner confirmed |
 | T03 — Class resolution and construction | `ClassResolutionAndConstructionTest.java` | Class namespace resolution and constructor expressions; parse-time or evaluation-time rejection is accepted | Passed — owner confirmed |
@@ -70,7 +70,7 @@ Although nested maps and lists may be supplied as data, the current `JexlSandbox
 These scenarios are not covered by completion of JEXL-001 and remain open for the next milestone.
 
 | ID | Scenario | Required evidence | Status |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | R-01 | Maximum expression source length | Oversized input rejected before evaluation | Planned — JEXL-002 |
 | R-02 | Maximum rendered output | Oversized output rejected or bounded | Planned — JEXL-002 |
 | R-03 | Expensive/complex expression | Evaluation cost bounded | Planned — JEXL-002 |
@@ -81,7 +81,7 @@ These scenarios are not covered by completion of JEXL-001 and remain open for th
 ## 5. Gate D — Integration, tenant isolation and production readiness
 
 | ID | Scenario | Required evidence | Status |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | I-01 | Java 21 compatibility | Build and test suite pass | Verified by owner for current suite |
 | I-02 | Spring Boot 4.0.6 integration | Isolated integration tests and dependency review | Deferred; not part of standalone PoC tasks T01–T09 |
 | I-03 | Engine abstraction/replacement | Alternate evaluator can implement the boundary | Deferred |
@@ -123,7 +123,7 @@ A passing test proves only the behavior of the specific probe under the recorded
 ### 8.1 T01 — Resource-control configuration and limits
 
 | Test | Scenario | Expected result | Status |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | RC-CFG-01 | Default resource profile | Provisional values match the documented design | Passed — owner confirmed |
 | RC-CFG-02 | Non-positive numeric limits | Configuration construction fails | Passed — owner confirmed |
 | RC-CFG-03 | Zero execution timeout | Configuration construction fails | Passed — owner confirmed |
@@ -131,7 +131,7 @@ A passing test proves only the behavior of the specific probe under the recorded
 T01 tests only the immutable configuration contract. It does not prove enforcement.
 Expression/context limits are assigned to T02, complexity controls to T03, timeout
 behavior to T04, and output limits to T05. See
-`RESOURCE-CONTROL-DESIGN.md` for provisional values
+[`RESOURCE-CONTROL-DESIGN.md`](RESOURCE-CONTROL-DESIGN.md) for provisional values
 and the distinction between a caller deadline and actual computation termination.
 
 
@@ -183,7 +183,7 @@ expression responds to interruption or that arbitrary CPU/heap consumption can b
 ## JEXL-002-T05 — Rendered output-size limits
 
 | Test | Expected result |
-| --- | --- |
+|---|---|
 | Output exactly at configured limit | Accepted |
 | Literal template output exceeds limit | `RenderedOutputLimitException` |
 | Expression expansion exceeds limit | `RenderedOutputLimitException` |
@@ -191,13 +191,13 @@ expression responds to interruption or that arbitrary CPU/heap consumption can b
 
 The limit is measured in Java `String.length()` units (UTF-16 code units). The renderer checks each literal or evaluated segment before appending it to the final output. This prevents oversized final-output accumulation, but does not prevent an oversized intermediate `String` from being created before its length is checked.
 
-See `EXECUTION-MODEL.md` for the T04 execution flowchart and timeout/cancellation limitations.
+See [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md) for the T04 execution flowchart and timeout/cancellation limitations.
 
 
 ## JEXL-002-T06 — Concurrent execution and state isolation
 
 | Test | Scenario | Expected result |
-| --- | --- | --- |
+|---|---|---|
 | CONC-01 | Four concurrent renders through one renderer with distinct contexts | Each result contains only its own request value |
 | CONC-02 | Mutate caller-owned source maps/lists after `RenderingContext` construction | Accepted context snapshot remains unchanged |
 | CONC-03 | Attempt mutation through context snapshot and nested collections | Mutation is rejected as unmodifiable |
@@ -212,7 +212,7 @@ See `EXECUTION-MODEL.md` for the T04 execution flowchart and timeout/cancellatio
 without deliberately exhausting the test JVM:
 
 | Test | Scenario | Expected result |
-| --- | --- | --- |
+|---|---|---|
 | REC-01 | Evaluation throws an application exception | Worker remains reusable |
 | REC-02 | Timed-out task cooperates with interruption | Task exits and worker capacity recovers |
 | REC-03 | Timed-out task ignores interruption until a test latch is released | Capacity remains unavailable; submissions are rejected; capacity recovers after task exit |
@@ -229,10 +229,10 @@ and operating-system controls.
 
 ## JEXL-002-T08 — Execution-safety report and final regression
 
-The T08 report is maintained in `EXECUTION-SAFETY-REPORT.md`. It assesses all agreed acceptance criteria, lists controls and known limitations, and distinguishes in-process best-effort timeout/cancellation from hard process-level containment.
+The T08 report is maintained in [`EXECUTION-SAFETY-REPORT.md`](EXECUTION-SAFETY-REPORT.md). It assesses all agreed acceptance criteria, lists controls and known limitations, and distinguishes in-process best-effort timeout/cancellation from hard process-level containment.
 
 | Validation area | Evidence | Final status |
-| --- | --- | --- |
+|---|---|---|
 | Input limits | `ResourceInputLimitsTest`, `ResourceControlConfigTest` | Passed — owner confirmed earlier task runs |
 | Expression complexity | `ExpressionComplexityValidatorTest` | Passed — owner confirmed earlier task runs |
 | Timeout/cancellation | `BoundedExpressionExecutorTest` | Passed — owner confirmed earlier task runs |
@@ -247,7 +247,7 @@ A passing suite validates the implemented scenarios; it does not demonstrate har
 ## 7. Gate E — Logging foundation (JEXL-002.1)
 
 | ID | Scenario | Expected result | Evidence |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | L-01 | SLF4J provider selection | Log4j2 is the active SLF4J provider | `LoggingFoundationTest.log4j2IsTheActiveSlf4jProvider` |
 | L-02 | Runtime configuration discovery | `log4j2.xml` is present on the runtime classpath | `LoggingFoundationTest.log4j2ConfigurationIsOnTheRuntimeClasspath` |
 | L-03 | Timeout and capacity diagnostics | Safe outcome and cancellation metadata are logged | `BoundedExpressionExecutor` logging paths; manual verification |
@@ -272,7 +272,7 @@ Logging must remain observational: logger configuration or output must not alter
 ## JEXL-004 — Template composition (target 0.8.0)
 
 | Task | Coverage introduced | Status |
-| --- | --- | --- |
+|---|---|---|
 | T01 | JXLT capability, security and resource-control assessment; approved JXLT decision | Documented |
 | T02 | Static text, multiple `${...}` expressions, expression composition, expression validation, bounded output writer | Passed — owner confirmed `mvn clean test` |
 | T03 | If/else, nested conditions, boolean conditions, malformed directives, missing/invalid condition behavior, directive allowlist | Passed — owner confirmed `mvn clean test` |
@@ -340,18 +340,35 @@ T04 is **passed** based on the project owner's confirmation that the complete Ma
 - Verify the existing T01–T04 functional, security, sandbox, deadline, iteration-budget and output-limit tests remain green.
 - Run the complete regression suite with `mvn clean test`; T05 is not complete until the project owner confirms success.
 
-## JEXL-004 T06 — Alternative Engine Evaluation
+## 10. JEXL-005 — Output encoding and content safety
 
-This task is an architecture evaluation and does not introduce
-a new runtime engine.
+### JEXL-005-T01 — Supported content formats
 
-Validation:
-1. Existing template composition capabilities are documented.
-2. Pebble capabilities and integration requirements are evaluated.
-3. JEXL remains the sole expression evaluation engine.
-4. Existing security and resource controls remain authoritative.
-5. No alternative engine dependency is introduced.
+Approved policy: primary output formats are `TEXT` and `HTML`; plain text and HTML are the supported authoring formats; Markdown authoring, XML, and JSON are deferred. Email may carry HTML and plain-text alternatives. CSS is restricted to static styling in trusted HTML templates. JavaScript and dynamic CSS/raw HTML interpolation are unsupported.
 
-Acceptance:
-Alternative engine evaluation completed.
-Existing controlled JEXL renderer retained.
+### JEXL-005-T02 — HTML output encoding
+
+| ID | Scenario | Expected result | Test evidence/status |
+|---|---|---|---|
+| H-01 | HTML special characters in text node | `&`, `<`, `>` encoded; trusted static tags retained | `HtmlOutputEncodingTest` — added; owner verification pending |
+| H-02 | User-supplied markup/script-like text | Rendered as text, not executable markup | `HtmlOutputEncodingTest` — added; owner verification pending |
+| H-03 | Quotes and injection payload in quoted attribute | Quotes and delimiters encoded | `HtmlOutputEncodingTest` — added; owner verification pending |
+| H-04 | Dynamic value in unquoted attribute | Rendering rejected | `HtmlOutputEncodingTest` — added; owner verification pending |
+| H-05 | Dynamic value in script/style context | Rendering rejected | `HtmlOutputEncodingTest` — added; owner verification pending |
+| H-06 | HTTPS URL with query parameters | URL accepted and attribute-encoded | `HtmlOutputEncodingTest` — added; owner verification pending |
+| H-07 | `javascript:` and `data:` URL schemes | Rendering rejected | `HtmlOutputEncodingTest` — added; owner verification pending |
+| H-08 | Legacy `render(...)` behavior | Existing plain-text behavior unchanged | `HtmlOutputEncodingTest` — added; owner verification pending |
+
+**Verification limitation:** Maven was unavailable during package preparation. Run `mvn clean test`; do not treat ZIP integrity as test evidence. The HTML context detector is a constrained lexical recognizer, not a full HTML parser. The output-safety report records the limitations and production caveats.
+
+
+### JEXL-005-T03 — Plain-text output handling
+
+| ID | Scenario | Expected result | Test evidence/status |
+|---|---|---|---|
+| P-01 | Dynamic value contains HTML-looking markup and script-like text | Characters are preserved literally; no HTML escaping is applied | `PlainTextOutputHandlingTest` — added; owner verification pending |
+| P-02 | Static template contains LF, CRLF and trailing newline | Newline sequence and trailing newline are preserved exactly | `PlainTextOutputHandlingTest` — added; owner verification pending |
+| P-03 | Dynamic value contains embedded LF/CRLF and special characters | Value is preserved exactly | `PlainTextOutputHandlingTest` — added; owner verification pending |
+| P-04 | Compare legacy `render(...)` with explicit `renderPlainText(...)` | Outputs are identical | `PlainTextOutputHandlingTest` — added; owner verification pending |
+
+Plain-text rendering does not itself control downstream browser interpretation. Callers must use a `text/plain` media type and must not embed the result as trusted HTML. Run the complete regression suite with `mvn clean test`; T03 remains pending until the project owner confirms success.

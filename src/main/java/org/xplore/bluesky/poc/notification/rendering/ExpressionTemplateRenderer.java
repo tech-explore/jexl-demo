@@ -38,8 +38,25 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
         this.executionExecutor = new BoundedExpressionExecutor(resourceControlConfig.maxConcurrentEvaluations());
     }
 
-    /** Compiles and renders using a controlled template tree and isolated child contexts. */
+    /** Compiles and renders plain text using the original, backward-compatible rendering contract. */
     public String render(String templateSource, RenderingContext renderingContext) {
+        return renderInternal(templateSource, renderingContext, false);
+    }
+
+    /**
+     * Renders plain text without HTML interpretation or escaping. The caller must publish or
+     * transport the result as text/plain (with an explicit charset) when it is displayed by a client.
+     */
+    public String renderPlainText(String templateSource, RenderingContext renderingContext) {
+        return renderInternal(templateSource, renderingContext, false);
+    }
+
+    /** Renders HTML while encoding every dynamic interpolation for its detected HTML context. */
+    public String renderHtml(String templateSource, RenderingContext renderingContext) {
+        return renderInternal(templateSource, renderingContext, true);
+    }
+
+    private String renderInternal(String templateSource, RenderingContext renderingContext, boolean htmlOutput) {
         Objects.requireNonNull(templateSource, "templateSource");
         Objects.requireNonNull(renderingContext, "renderingContext");
         validateTemplateSource(templateSource);
@@ -53,7 +70,7 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
         String rendered = executionExecutor.execute(() -> {
             Map<String, Object> context = new java.util.LinkedHashMap<>(renderingContext.values());
             BoundedOutputWriter writer = new BoundedOutputWriter(resourceControlConfig.maxRenderedOutputLength());
-            RenderState state = new RenderState();
+            RenderState state = new RenderState(htmlOutput);
             renderNodes(nodes, context, writer, state);
             return writer.toString();
         }, resourceControlConfig.executionTimeout());
@@ -66,7 +83,7 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
             throws IOException {
         for (Node node : nodes) {
             if (node instanceof TextNode text) {
-                renderText(text.value(), context, writer);
+                renderText(text.value(), context, writer, state);
             } else if (node instanceof IfNode conditional) {
                 Object result = evaluate(conditional.condition(), context);
                 if (!(result instanceof Boolean condition)) {
@@ -91,19 +108,29 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
         }
     }
 
-    private void renderText(String source, Map<String, Object> context, Writer writer) throws IOException {
+    private void renderText(String source, Map<String, Object> context, Writer writer, RenderState state) throws IOException {
         int cursor = 0;
         while (cursor < source.length()) {
             int start = findExpressionStart(source, cursor);
-            if (start < 0) { writer.write(source.substring(cursor)); return; }
-            writer.write(source.substring(cursor, start));
+            if (start < 0) { writeLiteral(source.substring(cursor), writer, state); return; }
+            writeLiteral(source.substring(cursor, start), writer, state);
             int end = findExpressionEnd(source, start + 2);
             if (end < 0) throw new ExpressionValidationException("JXLT_TEMPLATE_INVALID", "Template expression is not terminated");
             Object value = evaluate(source.substring(start + 2, end), context);
             if (value == null) throw new IllegalArgumentException("Template expression evaluated to null");
-            writer.write(String.valueOf(value));
+            String renderedValue = String.valueOf(value);
+            if (state.htmlOutput) {
+                HtmlOutputEncoder.Context outputContext = HtmlOutputEncoder.detect(state.literalOutput.toString());
+                renderedValue = HtmlOutputEncoder.encode(renderedValue, outputContext);
+            }
+            writer.write(renderedValue);
             cursor = end + 1;
         }
+    }
+
+    private static void writeLiteral(String value, Writer writer, RenderState state) throws IOException {
+        writer.write(value);
+        if (state.htmlOutput) state.literalOutput.append(value);
     }
 
     private Object evaluate(String source, Map<String, Object> values) {
@@ -179,7 +206,12 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
     private record ForNode(String variable, String collectionExpression, List<Node> body) implements Node { }
     private record ParseResult(List<Node> nodes, String terminator) { }
     private record LoopDeclaration(String variable, String expression) { }
-    private static final class RenderState { private int iterations; }
+    private static final class RenderState {
+        private final boolean htmlOutput;
+        private final StringBuilder literalOutput = new StringBuilder();
+        private int iterations;
+        private RenderState(boolean htmlOutput) { this.htmlOutput = htmlOutput; }
+    }
 
     private void validateTemplateSource(String source) {
         // Preserve the pre-JXLT contract: limits apply to each expression, not static text.

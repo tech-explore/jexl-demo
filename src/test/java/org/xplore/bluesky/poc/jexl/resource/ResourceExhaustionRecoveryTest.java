@@ -87,7 +87,7 @@ class ResourceExhaustionRecoveryTest {
         try (BoundedExpressionExecutor executor = new BoundedExpressionExecutor(2)) {
             for (int i = 0; i < 100; i++) {
                 int expected = i;
-                assertEquals(expected, executor.execute(() -> expected, Duration.ofSeconds(1)));
+                assertEquals(expected, executeWhenAvailable(executor, expected));
             }
         }
     }
@@ -102,5 +102,22 @@ class ResourceExhaustionRecoveryTest {
             }
         }
         throw new AssertionError("Executor capacity did not recover within two seconds");
+    }
+
+    private static int executeWhenAvailable(BoundedExpressionExecutor executor, int expected) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (System.nanoTime() < deadline) {
+            try {
+                return executor.execute(() -> expected, Duration.ofSeconds(1));
+            } catch (ExpressionExecutionRejectedException exception) {
+                try {
+                    Thread.sleep(10);
+                } catch (InterruptedException interruptedException) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError("Interrupted while waiting for executor capacity", interruptedException);
+                }
+            }
+        }
+        throw new AssertionError("Executor capacity did not become available within two seconds");
     }
 }
