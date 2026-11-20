@@ -187,3 +187,10 @@ These tests do not establish maximum CPU time, heap allocation, native-memory us
 resource consumption. The test suite intentionally does not induce `OutOfMemoryError` or unbounded
 thread creation. Reliable containment of hostile expressions requires a separate process boundary,
 operating-system resource limits, and a supervisor capable of terminating and restarting the worker process.
+
+
+## Template iteration budget (JEXL-004-T04)
+
+Template rendering applies an aggregate `maxTemplateIterations` budget across all list iterations in one render. The default PoC value is 1,000. Each input list is independently bounded by `maxCollectionEntries` at the `RenderingContext` boundary; the aggregate counter prevents nested loops from multiplying those per-list limits without bound. The counter is shared across nested lists and loop traversals for one render, and is not shared across concurrent renders. The existing execution deadline and rendered-output limit remain independent safeguards.
+
+The iteration budget is an in-process logical-work limit, not a hard CPU or memory ceiling. It counts iterator element advances through the renderer-provided list wrappers. It does not establish a bound on arbitrary JEXL expression cost or guarantee termination of non-cooperative work; existing process-isolation limitations remain applicable.

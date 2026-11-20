@@ -1,7 +1,7 @@
 # JEXL Demo — Consolidated Release Notes
 
 **Project:** JEXL Demo  
-**Project version:** 0.8.0 (JEXL-004 template composition — T03 working increment)  
+**Project version:** 0.8.0 (JEXL-004 template composition — T04 working increment)  
 **Java:** 21  
 **Apache Commons JEXL:** 3.7.1  
 **Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.6.0`  
@@ -96,7 +96,7 @@ JEXL-002 is the approved follow-on milestone. Its target release is v0.5.0; incr
 ## 4. Configuration defaults and measurement semantics
 
 | Setting | Default | Measurement/application |
-|---|---:|---|
+| --- | --- | --- |
 | `maxExpressionLength` | 4,096 | Each `${...}` expression source, Java `String.length()` units |
 | `maxContextVariables` | 50 | Top-level context variable count |
 | `maxContextStringLength` | 4,096 | Each context string value, variable name and nested map key |
@@ -120,7 +120,7 @@ These values remain provisional until the relevant JEXL-002 tasks validate or re
 - T07 — Resource exhaustion and recovery tests: passed based on project-owner confirmation.
 - T08 — Consolidated execution-safety report, recovery behaviour flowchart and final regression validation: passed based on project-owner confirmation.
 
-See [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md) for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
+See `docs/EXECUTION-SAFETY-REPORT.md` for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
 
 A successful input-limit test does not establish CPU/heap ceilings, execution termination, output bounds, concurrency isolation or process-level containment. Any requirement that cannot be reliably enforced in-process must be explicitly recorded as requiring process isolation.
 
@@ -254,7 +254,7 @@ The logging implementation deliberately excludes expression source, context valu
 - Kept `$$` script directives disabled in T02 pending dedicated conditional and iteration controls.
 - Preserved the existing bounded execution executor and isolated rendering context.
 
-JEXL-004 T02 is implemented in this package but remains subject to the project owner's local `mvn clean test` verification. T03–T06 remain open.
+JEXL-004 T02 and T03 have been confirmed passed by the project owner. T04 is the current working increment; T05 remains open and T06 is conditional.
 
 
 ## 6. JEXL-004 — Template composition (v0.8.0 working increment)
@@ -368,3 +368,132 @@ A deeper review of the repeated T03 failures identified an escaping defect in `n
 
 **Deleted**
 - None
+
+
+## JEXL-004-T04 — Bounded list iteration (working increment)
+
+Introduces the PoC iteration directives `$$for (var item : collectionExpression)` and `$$endfor`, translated to native JEXL block syntax after structural validation. Supports simple and nested list iteration, empty collections, and strict failure for missing collections. Each render receives an aggregate iteration budget (`maxTemplateIterations`, default 1,000) shared across nested lists. Existing per-collection entry limits, bounded execution deadline, sandbox restrictions, context isolation and bounded output writer remain in force.
+
+**Verification:** ZIP integrity checked. Maven tests have not been executed in this environment; project-owner verification is pending.
+
+### File-change inventory — JEXL-004-T04 package
+
+**Modified**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/RESOURCE-CONTROL-DESIGN.md`
+- `docs/TEST-PLAN.md`
+- `src/main/java/org/xplore/bluesky/poc/jexl/resource/ResourceControlConfig.java`
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `src/test/java/org/xplore/bluesky/poc/jexl/resource/ResourceControlConfigTest.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRendererTest.java`
+
+**Added**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/TemplateIterationLimitException.java`
+
+**Deleted**
+- None
+
+
+### T04 regression correction — iteration declaration validation
+
+The T04 validator now accepts the documented JXLT-style loop declaration `var item` by validating the declared identifier separately from the optional `var` keyword. The keyword remains part of the translated native JEXL loop statement. This corrects premature rejection of simple and nested loops and allows aggregate iteration-limit enforcement to execute. No resource limits or sandbox permissions were relaxed.
+
+**Verification:** ZIP integrity checked. Maven test execution remains pending owner verification.
+
+#### File-change inventory — T04 regression correction package
+
+**Modified**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `RELEASE-NOTES.md`
+
+**Added**
+- None
+
+**Deleted**
+- None
+
+### T04 regression correction — loop-variable visibility across interpolation
+
+The previous correction allowed the `var item` declaration through validation but retained `var` in the translated JEXL script. JXLT evaluates interpolation expressions separately, so the script-local loop variable was not visible to `${item}` and loop bodies rendered empty. The renderer now removes the `var` declaration keyword during normalization, producing a loop-variable assignment in the shared render context while preserving the public template syntax `$$for (var item : collectionExpression)`. This allows interpolation to resolve the current item and allows the wrapped collection iterator to enforce the aggregate iteration budget. No sandbox permissions or resource limits were relaxed.
+
+**Verification:** Source inspected and ZIP integrity checked. Maven tests have not been executed in this environment; project-owner verification is required.
+
+#### File-change inventory — T04 loop-variable visibility correction package
+
+**Modified**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `RELEASE-NOTES.md`
+
+**Added**
+- None
+
+**Deleted**
+- None
+
+### T04 architectural correction — explicit template tree and scoped rendering contexts
+
+The repeated loop-variable failures were caused by JXLT's separate evaluation scope for script directives and interpolation expressions. The renderer no longer delegates conditional/iteration execution to JXLT. It parses the supported template language into a small internal node tree (text, conditional, iteration) and evaluates each interpolation/condition through the existing restricted JEXL engine.
+
+Each loop iteration receives a child variable map containing the current loop variable and inherited values. Nested loops therefore retain outer variables while shadowing only within their child scope. A single render-state counter is shared by all nested loops and enforces `maxTemplateIterations` before each loop body executes. The bounded executor, deadline, bounded output writer, restricted JEXL engine, expression complexity validation, and immutable `RenderingContext` boundary remain in use. No include/import, filesystem, network, or external template loading features are introduced.
+
+This is a structural correction, not a claim of successful Maven verification. The project owner must run `mvn clean test` against this package.
+
+**Verification:** ZIP integrity checked. Maven is unavailable in the package-preparation environment; test execution is pending project-owner verification.
+
+#### File-change inventory — T04 scoped-rendering correction package
+
+**Modified**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
+- `RELEASE-NOTES.md`
+
+**Added**
+- None
+
+**Deleted**
+- None
+
+## JEXL-004 T05 — Deterministic rendering (working increment)
+
+Adds regression coverage for deterministic output across repeated renders, defensive context snapshots, non-mutation of caller-owned nested collections, unmodifiable context values, and independence of previously rendered content from later template revisions. `RenderingContext` already performs recursive defensive copying/freezing; this increment verifies and documents that contract. The renderer returns an immutable `String`; persisting that string as a delivery snapshot remains the caller's responsibility. No persistence layer or template-version repository is introduced by this PoC task.
+
+T04 is recorded as passed based on the project owner's confirmation that the complete `mvn clean test` suite passed against the scoped-rendering package. T05 implementation is delivered for project-owner verification. Maven was not available in the package-preparation environment; no Maven test-pass claim is made for this increment.
+
+### File-change inventory — JEXL-004 T05 package
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/TEST-PLAN.md`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRendererTest.java`
+
+**Added**
+- None
+
+**Deleted**
+- None
+
+## JEXL-004 T06 — Alternative Composition Engine Evaluation
+
+**Status:** COMPLETED
+
+### Decision
+Retained the controlled JEXL-based template renderer.
+Pebble evaluated but not adopted.
+
+### Modified files
+- README.md
+- docs/TEST-PLAN.md
+- RELEASE-NOTES.md
+
+### Added files
+- docs/JEXL-004-T06-ALTERNATIVE-ENGINE-ASSESSMENT.md
+
+### Deleted files
+- None
+
+### Verification
+- Documentation review: pending user acceptance
+- Maven tests: no production code changes; existing test suite remains applicable

@@ -3,13 +3,16 @@ package org.xplore.bluesky.poc.notification.rendering;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Map;
 import java.util.Deque;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.jexl3.JexlContext;
+import org.apache.commons.jexl3.JexlExpression;
+import org.apache.commons.jexl3.JexlException;
 import org.apache.commons.jexl3.JexlEngine;
-import org.apache.commons.jexl3.JxltEngine;
 import org.apache.commons.jexl3.MapContext;
 import org.xplore.bluesky.poc.jexl.resource.BoundedExpressionExecutor;
 import org.xplore.bluesky.poc.jexl.resource.ExpressionComplexityValidator;
@@ -18,7 +21,7 @@ import org.xplore.bluesky.poc.jexl.resource.ResourceControlConfig;
 /** JXLT-backed renderer for static text and dynamic expressions. */
 @Slf4j
 public final class ExpressionTemplateRenderer implements AutoCloseable {
-    private final JxltEngine jxltEngine;
+    private final JexlEngine jexlEngine;
     private final ResourceControlConfig resourceControlConfig;
     private final BoundedExpressionExecutor executionExecutor;
     private final ExpressionComplexityValidator complexityValidator;
@@ -30,83 +33,153 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
     public ExpressionTemplateRenderer(JexlEngine engine, ResourceControlConfig resourceControlConfig) {
         Objects.requireNonNull(engine, "engine");
         this.resourceControlConfig = Objects.requireNonNull(resourceControlConfig, "resourceControlConfig");
-        this.jxltEngine = engine.createJxltEngine();
+        this.jexlEngine = engine;
         this.complexityValidator = new ExpressionComplexityValidator(resourceControlConfig);
         this.executionExecutor = new BoundedExpressionExecutor(resourceControlConfig.maxConcurrentEvaluations());
     }
 
-    /** Compiles and renders one template using a fresh, isolated JEXL context. */
+    /** Compiles and renders using a controlled template tree and isolated child contexts. */
     public String render(String templateSource, RenderingContext renderingContext) {
         Objects.requireNonNull(templateSource, "templateSource");
         Objects.requireNonNull(renderingContext, "renderingContext");
         validateTemplateSource(templateSource);
-        final JxltEngine.Template template;
-        try {
-            // JXLT uses $$end as the closing directive; expose the clearer $$endif
-            // spelling in the PoC template language and normalize after validation.
-            template = jxltEngine.createTemplate(null, normalizeConditionalDirectives(templateSource));
-        } catch (RuntimeException exception) {
-            throw new ExpressionValidationException("JXLT_TEMPLATE_INVALID", "Template syntax is invalid");
-        }
+        TemplateParser parser = new TemplateParser(templateSource);
+        List<Node> nodes = parser.parse();
 
         String evaluationId = UUID.randomUUID().toString();
         long startedAtNanos = System.nanoTime();
-        log.debug("JXLT render accepted; evaluationId={}, templateLength={}, contextVariableCount={}",
+        log.debug("Template render accepted; evaluationId={}, templateLength={}, contextVariableCount={}",
                 evaluationId, templateSource.length(), renderingContext.values().size());
         String rendered = executionExecutor.execute(() -> {
-            JexlContext context = new MapContext();
-            renderingContext.values().forEach(context::set);
+            Map<String, Object> context = new java.util.LinkedHashMap<>(renderingContext.values());
             BoundedOutputWriter writer = new BoundedOutputWriter(resourceControlConfig.maxRenderedOutputLength());
-            try {
-                template.evaluate(context, writer);
-            } catch (JxltEngine.Exception exception) {
-                RenderedOutputLimitException outputLimit = findCause(exception, RenderedOutputLimitException.class);
-                if (outputLimit != null) throw outputLimit;
-                throw exception;
-            }
+            RenderState state = new RenderState();
+            renderNodes(nodes, context, writer, state);
             return writer.toString();
         }, resourceControlConfig.executionTimeout());
-        log.debug("JXLT render completed; evaluationId={}, durationMs={}, outputLength={}",
+        log.debug("Template render completed; evaluationId={}, durationMs={}, outputLength={}",
                 evaluationId, (System.nanoTime() - startedAtNanos) / 1_000_000, rendered.length());
         return rendered;
     }
 
-
-    private String normalizeConditionalDirectives(String source) {
-        // JXLT template lines beginning with "$$" are JEXL script statements.
-        // Translate the PoC's structured directives into ordinary JEXL block syntax:
-        //   $$if (condition) -> $$ if (condition) {
-        //   $$else           -> $$ } else {
-        //   $$endif          -> $$ }
-        // This supports nesting without relying on non-existent JXLT end/endif tokens.
-        StringBuilder normalized = new StringBuilder(source.length() + 32);
-        String[] lines = source.split("(?<=\\n)", -1);
-        for (String lineWithEnding : lines) {
-            String line = lineWithEnding;
-            String ending = "";
-            if (line.endsWith("\r\n")) {
-                line = line.substring(0, line.length() - 2);
-                ending = "\r\n";
-            } else if (line.endsWith("\n") || line.endsWith("\r")) {
-                ending = line.substring(line.length() - 1);
-                line = line.substring(0, line.length() - 1);
+    private void renderNodes(List<Node> nodes, Map<String, Object> context, Writer writer, RenderState state)
+            throws IOException {
+        for (Node node : nodes) {
+            if (node instanceof TextNode text) {
+                renderText(text.value(), context, writer);
+            } else if (node instanceof IfNode conditional) {
+                Object result = evaluate(conditional.condition(), context);
+                if (!(result instanceof Boolean condition)) {
+                    throw new IllegalArgumentException("Conditional expression must evaluate to boolean");
+                }
+                renderNodes(condition ? conditional.whenTrue() : conditional.whenFalse(),
+                        new java.util.LinkedHashMap<>(context), writer, state);
+            } else if (node instanceof ForNode loop) {
+                Object collection = evaluate(loop.collectionExpression(), context);
+                if (!(collection instanceof Iterable<?> iterable)) {
+                    throw new IllegalArgumentException("Iteration expression must resolve to a collection");
+                }
+                for (Object item : iterable) {
+                    if (++state.iterations > resourceControlConfig.maxTemplateIterations()) {
+                        throw new TemplateIterationLimitException(resourceControlConfig.maxTemplateIterations());
+                    }
+                    Map<String, Object> child = new java.util.LinkedHashMap<>(context);
+                    child.put(loop.variable(), item);
+                    renderNodes(loop.body(), child, writer, state);
+                }
             }
-            String directive = line.stripLeading();
-            String indentation = line.substring(0, line.length() - directive.length());
-            if (directive.startsWith("$$if ")) {
-                String condition = directive.substring("$$if ".length()).trim();
-                normalized.append(indentation).append("$$ if ").append(condition).append(" {");
-            } else if (directive.equals("$$else")) {
-                normalized.append(indentation).append("$$ } else {");
-            } else if (directive.equals("$$endif")) {
-                normalized.append(indentation).append("$$ }");
-            } else {
-                normalized.append(line);
-            }
-            normalized.append(ending);
         }
-        return normalized.toString();
     }
+
+    private void renderText(String source, Map<String, Object> context, Writer writer) throws IOException {
+        int cursor = 0;
+        while (cursor < source.length()) {
+            int start = findExpressionStart(source, cursor);
+            if (start < 0) { writer.write(source.substring(cursor)); return; }
+            writer.write(source.substring(cursor, start));
+            int end = findExpressionEnd(source, start + 2);
+            if (end < 0) throw new ExpressionValidationException("JXLT_TEMPLATE_INVALID", "Template expression is not terminated");
+            Object value = evaluate(source.substring(start + 2, end), context);
+            if (value == null) throw new IllegalArgumentException("Template expression evaluated to null");
+            writer.write(String.valueOf(value));
+            cursor = end + 1;
+        }
+    }
+
+    private Object evaluate(String source, Map<String, Object> values) {
+        try {
+            JexlExpression expression = jexlEngine.createExpression(source);
+            JexlContext context = new MapContext();
+            values.forEach(context::set);
+            return expression.evaluate(context);
+        } catch (RuntimeException exception) {
+            throw exception;
+        }
+    }
+
+    private final class TemplateParser {
+        private final String[] lines;
+        private int index;
+        private TemplateParser(String source) { this.lines = source.split("(?<=\\n)", -1); }
+        private List<Node> parse() {
+            ParseResult result = parseBlock(false);
+            if (result.terminator() != null) throw invalidDirective("Unexpected template terminator");
+            return result.nodes();
+        }
+        private ParseResult parseBlock(boolean nested) {
+            List<Node> nodes = new java.util.ArrayList<>();
+            while (index < lines.length) {
+                String raw = lines[index++];
+                String line = raw;
+                String ending = "";
+                if (line.endsWith("\r\n")) { line=line.substring(0,line.length()-2); ending="\r\n"; }
+                else if (line.endsWith("\n") || line.endsWith("\r")) { ending=line.substring(line.length()-1); line=line.substring(0,line.length()-1); }
+                String directive = line.stripLeading();
+                if (!directive.startsWith("$$")) { nodes.add(new TextNode(raw)); continue; }
+                String command = directive.substring(2).trim();
+                if (command.equals("else") || command.equals("endif") || command.equals("endfor")) {
+                    return new ParseResult(nodes, command);
+                }
+                if (command.startsWith("if ")) {
+                    String condition = extractIfCondition(command);
+                    ParseResult yes = parseBlock(true);
+                    List<Node> no = List.of();
+                    if ("else".equals(yes.terminator())) {
+                        ParseResult otherwise = parseBlock(true);
+                        if (!"endif".equals(otherwise.terminator())) throw invalidDirective("If directive is not terminated");
+                        no = otherwise.nodes();
+                    } else if (!"endif".equals(yes.terminator())) throw invalidDirective("If directive is not terminated");
+                    nodes.add(new IfNode(condition, yes.nodes(), no));
+                } else if (command.startsWith("for ")) {
+                    String loop = command.substring(4).trim();
+                    LoopDeclaration declaration = parseLoop(loop);
+                    ParseResult body = parseBlock(true);
+                    if (!"endfor".equals(body.terminator())) throw invalidDirective("For directive is not terminated");
+                    nodes.add(new ForNode(declaration.variable(), declaration.expression(), body.nodes()));
+                } else throw invalidDirective("Unsupported template directive");
+            }
+            return new ParseResult(nodes, null);
+        }
+        private LoopDeclaration parseLoop(String loop) {
+            if (loop.length()<8 || loop.charAt(0)!='(' || loop.charAt(loop.length()-1)!=')') throw invalidDirective("Malformed for directive");
+            String declaration=loop.substring(1,loop.length()-1).trim();
+            int colon=declaration.indexOf(':');
+            if (colon<0 || declaration.indexOf(':',colon+1)>=0) throw invalidDirective("Malformed for directive");
+            String variable=declaration.substring(0,colon).trim();
+            if (variable.startsWith("var ")) variable=variable.substring(4).trim();
+            String expression=declaration.substring(colon+1).trim();
+            if (!variable.matches("[A-Za-z_][A-Za-z0-9_]*") || expression.isEmpty()) throw invalidDirective("Malformed for directive");
+            return new LoopDeclaration(variable,expression);
+        }
+    }
+
+    private sealed interface Node permits TextNode, IfNode, ForNode { }
+    private record TextNode(String value) implements Node { }
+    private record IfNode(String condition, List<Node> whenTrue, List<Node> whenFalse) implements Node { }
+    private record ForNode(String variable, String collectionExpression, List<Node> body) implements Node { }
+    private record ParseResult(List<Node> nodes, String terminator) { }
+    private record LoopDeclaration(String variable, String expression) { }
+    private static final class RenderState { private int iterations; }
 
     private void validateTemplateSource(String source) {
         // Preserve the pre-JXLT contract: limits apply to each expression, not static text.
@@ -125,11 +198,7 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
                         "Expression source exceeds configured maximum of "
                                 + resourceControlConfig.maxExpressionLength() + " characters");
             }
-            try {
-                complexityValidator.validate(expression);
-            } catch (IllegalArgumentException exception) {
-                throw new ExpressionValidationException("EXPRESSION_COMPLEXITY_LIMIT", exception.getMessage());
-            }
+            validateEmbeddedExpression(expression);
             cursor = expressionEnd + 1;
         }
 
@@ -137,9 +206,9 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
     }
 
 
-    /** Validates the deliberately small T03 directive language before JXLT compiles it. */
+    /** Validates the deliberately small conditional/iteration directive language before compilation. */
     private void validateConditionalDirectives(String source) {
-        Deque<Boolean> conditionalStack = new ArrayDeque<>();
+        Deque<DirectiveFrame> stack = new ArrayDeque<>();
         String[] lines = source.split("\\R", -1);
         for (String line : lines) {
             String directive = line.stripLeading();
@@ -148,22 +217,57 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
             if (command.startsWith("if")) {
                 String condition = extractIfCondition(command);
                 validateEmbeddedExpression(condition);
-                conditionalStack.push(Boolean.FALSE);
+                stack.push(new DirectiveFrame(DirectiveType.IF, false));
             } else if (command.equals("else")) {
-                if (conditionalStack.isEmpty() || conditionalStack.peek()) {
+                if (stack.isEmpty() || stack.peek().type() != DirectiveType.IF || stack.peek().elseSeen()) {
                     throw invalidDirective("Unexpected or duplicate else directive");
                 }
-                conditionalStack.pop();
-                conditionalStack.push(Boolean.TRUE);
+                stack.pop();
+                stack.push(new DirectiveFrame(DirectiveType.IF, true));
             } else if (command.equals("endif")) {
-                if (conditionalStack.isEmpty()) throw invalidDirective("Unexpected endif directive");
-                conditionalStack.pop();
+                if (stack.isEmpty() || stack.peek().type() != DirectiveType.IF) {
+                    throw invalidDirective("Unexpected endif directive");
+                }
+                stack.pop();
+            } else if (command.startsWith("for ")) {
+                String loop = command.substring(4).trim();
+                validateForDirective(loop);
+                stack.push(new DirectiveFrame(DirectiveType.FOR, false));
+            } else if (command.equals("endfor")) {
+                if (stack.isEmpty() || stack.peek().type() != DirectiveType.FOR) {
+                    throw invalidDirective("Unexpected endfor directive");
+                }
+                stack.pop();
             } else {
                 throw invalidDirective("Unsupported template directive");
             }
         }
-        if (!conditionalStack.isEmpty()) throw invalidDirective("Conditional directive is not terminated");
+        if (!stack.isEmpty()) throw invalidDirective("Conditional or iteration directive is not terminated");
     }
+
+    private void validateForDirective(String loop) {
+        // Deliberately support only: $$for (var item : collectionExpression)
+        if (loop.length() < 8 || loop.charAt(0) != '(' || loop.charAt(loop.length() - 1) != ')') {
+            throw invalidDirective("Malformed for directive");
+        }
+        String declaration = loop.substring(1, loop.length() - 1).trim();
+        int separator = declaration.indexOf(':');
+        if (separator < 0 || declaration.indexOf(':', separator + 1) >= 0) {
+            throw invalidDirective("For directive must use 'variable : collection'");
+        }
+        String variableDeclaration = declaration.substring(0, separator).trim();
+        String variable = variableDeclaration.startsWith("var ")
+                ? variableDeclaration.substring(4).trim()
+                : variableDeclaration;
+        String expression = declaration.substring(separator + 1).trim();
+        if (!variable.matches("[A-Za-z_][A-Za-z0-9_]*") || expression.isEmpty()) {
+            throw invalidDirective("Malformed for directive");
+        }
+        validateEmbeddedExpression(expression);
+    }
+
+    private enum DirectiveType { IF, FOR }
+    private record DirectiveFrame(DirectiveType type, boolean elseSeen) { }
 
     private String extractIfCondition(String command) {
         if (!command.startsWith("if") || command.length() < 4 || !Character.isWhitespace(command.charAt(2))) {
@@ -188,6 +292,11 @@ public final class ExpressionTemplateRenderer implements AutoCloseable {
             complexityValidator.validate(expression);
         } catch (IllegalArgumentException exception) {
             throw new ExpressionValidationException("EXPRESSION_COMPLEXITY_LIMIT", exception.getMessage());
+        }
+        try {
+            jexlEngine.createExpression(expression);
+        } catch (JexlException exception) {
+            throw new ExpressionValidationException("JEXL_SYNTAX_INVALID", "Expression syntax is invalid");
         }
     }
 

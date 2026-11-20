@@ -34,7 +34,7 @@ mvn exec:java -Dexec.mainClass=org.xplore.bluesky.poc.jexl.demo.JexlExpressionDe
 The interactive prompt exposes only a fixed set of simple values:
 
 | Variable | Example value |
-|---|---:|
+| --- | --- |
 | `amount` | `125.5` |
 | `quantity` | `4` |
 | `limit` | `400` |
@@ -61,7 +61,7 @@ The default run demonstrates arithmetic, comparisons, conditional expressions, b
 
 - `RestrictedJexlEngine` — central engine configuration.
 - `RenderingContext` — immutable input boundary that rejects arbitrary Java object types.
-- `ExpressionTemplateRenderer` — JXLT-backed static-text, `${expression}` interpolation and validated conditional-section composition with bounded execution and output.
+- `ExpressionTemplateRenderer` — controlled template-tree rendering for static text, `${expression}` interpolation, validated conditional sections and bounded list iteration, using the restricted JEXL engine with bounded execution and output.
 - `JexlExpressionDemo` — standalone console demonstration.
 - `src/test` — automated functional and security regression tests.
 - `docs` — security threat model and PoC test plan.
@@ -87,7 +87,7 @@ Run the complete suite with `mvn clean test`. The project maintainers must revie
 ## JEXL-001-T01 — Sandbox configuration review
 
 The current engine configuration has been reviewed and documented in
-[`docs/SECURITY-CONFIGURATION-REVIEW.md`](docs/SECURITY-CONFIGURATION-REVIEW.md).
+`docs/SECURITY-CONFIGURATION-REVIEW.md`.
 The review records the roles of `JexlPermissions.NONE`, `JexlSandbox(false)`,
 strict mode, silent mode, and the existing context boundary. It also records
 observed denial results and explicitly lists the remaining adversarial tests.
@@ -110,9 +110,9 @@ denied by the current sandbox profile.
 
 See:
 
-- [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) — consolidated test plan, task status, evidence and deferred gates.
-- [`RELEASE-NOTES.md`](RELEASE-NOTES.md) — consolidated release notes (v0.6.0) and JEXL-001/JEXL-002 task history.
-- [`docs/SECURITY-CONFIGURATION-REVIEW.md`](docs/SECURITY-CONFIGURATION-REVIEW.md) — configuration review.
+- `docs/TEST-PLAN.md` — consolidated test plan, task status, evidence and deferred gates.
+- `RELEASE-NOTES.md` — consolidated release notes (v0.6.0) and JEXL-001/JEXL-002 task history.
+- `docs/SECURITY-CONFIGURATION-REVIEW.md` — configuration review.
 
 A passing finite regression suite is not complete sandbox certification and does not authorize
 production adoption. Resource limits, safe termination/isolation, tenant/concurrency isolation,
@@ -128,11 +128,11 @@ remain open for later milestones. Completion of JEXL-001 closes only its T01–T
 
 The JEXL-002 resource-control configuration contract is defined in
 `ResourceControlConfig`. Its provisional defaults and enforcement ownership are
-documented in [`docs/RESOURCE-CONTROL-DESIGN.md`](docs/RESOURCE-CONTROL-DESIGN.md).
+documented in `docs/RESOURCE-CONTROL-DESIGN.md`.
 This increment validates configuration values only; it does not yet enforce
 expression, context, output, or execution limits. The 250 ms execution deadline
 is a target for later validation, not a hard in-process termination guarantee.
-See [`RELEASE-NOTES.md`](RELEASE-NOTES.md) for the consolidated release history.
+See `RELEASE-NOTES.md` for the consolidated release history.
 
 
 ### JEXL-002-T02 — Input limits
@@ -162,12 +162,12 @@ process boundary. See `docs/RESOURCE-CONTROL-DESIGN.md`.
 
 ## Execution model and output limits
 
-The bounded in-process execution model, including its Mermaid flowchart and timeout/cancellation limitations, is documented in [`docs/EXECUTION-MODEL.md`](docs/EXECUTION-MODEL.md). Rendered output is bounded by `maxRenderedOutputLength`; see [`docs/RESOURCE-CONTROL-DESIGN.md`](docs/RESOURCE-CONTROL-DESIGN.md) for enforcement semantics and limitations.
+The bounded in-process execution model, including its Mermaid flowchart and timeout/cancellation limitations, is documented in `docs/EXECUTION-MODEL.md`. Rendered output is bounded by `maxRenderedOutputLength`; see `docs/RESOURCE-CONTROL-DESIGN.md` for enforcement semantics and limitations.
 
 
 ## Expression-language terminology
 
-The project glossary at [`docs/EXPRESSION-LANGUAGE-GLOSSARY.md`](docs/EXPRESSION-LANGUAGE-GLOSSARY.md) defines expression, template, context, resource, resource limit, evaluation, timeout, cancellation, concurrency, state isolation, sandbox and related terms used throughout the demo.
+The project glossary at `docs/EXPRESSION-LANGUAGE-GLOSSARY.md` defines expression, template, context, resource, resource limit, evaluation, timeout, cancellation, concurrency, state isolation, sandbox and related terms used throughout the demo.
 
 ## JEXL-002-T06 — Concurrent execution and state isolation
 
@@ -185,7 +185,7 @@ reliable containment of hostile workloads. See `docs/TEST-PLAN.md` and `docs/RES
 
 ## JEXL-002-T08 — Execution-safety report and final regression
 
-The consolidated execution-safety assessment is available in [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md). It maps the agreed acceptance criteria to implemented controls and test evidence, records provisional defaults and their measurement semantics, and explicitly distinguishes caller timeout from actual task termination and resource reclamation.
+The consolidated execution-safety assessment is available in `docs/EXECUTION-SAFETY-REPORT.md`. It maps the agreed acceptance criteria to implemented controls and test evidence, records provisional defaults and their measurement semantics, and explicitly distinguishes caller timeout from actual task termination and resource reclamation.
 
 The report concludes that the current bounded in-process executor is a best-effort control, not a hard CPU or heap sandbox. Strong containment of hostile or non-cooperative expressions requires a supervised process/container boundary with operating-system resource limits.
 
@@ -200,9 +200,9 @@ Syntax failures use `ExpressionValidationException` with a stable error code and
 
 ## JEXL-004 — JXLT template composition
 
-The JEXL-004 implementation uses `JxltEngine.Template` from the existing Apache Commons JEXL 3.7.1 dependency, backed by the project's existing restricted `JexlEngine`. The current T02 increment supports static text and `${...}` interpolation. Script directives (`$$`) remain disabled until their dedicated conditional and iteration tasks introduce directive validation and resource controls.
+The JEXL-004 capability assessment evaluated `JxltEngine.Template`, but the accepted T04 implementation uses a controlled template-tree renderer because JXLT script and interpolation scopes did not reliably expose loop variables. The renderer evaluates expressions through the existing restricted `JexlEngine`. It supports static text, `${...}` / `#{...}` interpolation, validated conditional sections, and bounded list iteration. The PoC directive subset is deliberately limited to `$$if`, `$$else`, `$$endif`, `$$for (var item : collection)`, and `$$endfor`; other script directives and external includes remain unsupported.
 
-The capability assessment, security implications, resource-control requirements, unsupported constructs and approved JXLT decision are documented in [`docs/JEXL-004-JXLT-ASSESSMENT.md`](docs/JEXL-004-JXLT-ASSESSMENT.md).
+The capability assessment, security implications, resource-control requirements, unsupported constructs and approved JXLT decision are documented in `docs/JEXL-004-JXLT-ASSESSMENT.md`.
 
 Official references:
 
@@ -215,7 +215,7 @@ Official references:
 
 ## JXLT reference documentation
 
-JEXL-004 evaluates Apache Commons JEXL Template Language (JXLT) for safe composition of static text and dynamic expressions. The capability assessment, security decision, limitations and implementation safeguards are documented in `docs/JEXL-004-JXLT-ASSESSMENT.md`.
+JEXL-004 began with an evaluation of Apache Commons JEXL Template Language (JXLT). The accepted renderer now uses a controlled template tree and the restricted JEXL engine for predictable directive scoping. The capability assessment, security decision, limitations and implementation safeguards are documented in `docs/JEXL-004-JXLT-ASSESSMENT.md`.
 
 - [Apache Commons JEXL 3.7.1 API documentation](https://commons.apache.org/proper/commons-jexl/apidocs/)
 - [Apache Commons JEXL changes and release notes](https://commons.apache.org/proper/commons-jexl/changes.html)
@@ -224,7 +224,7 @@ JEXL-004 evaluates Apache Commons JEXL Template Language (JXLT) for safe composi
 
 ## Template composition (JEXL-004)
 
-The rendering PoC supports static text, `${...}` / `#{...}` interpolation, and JXLT conditional sections using `$$if (condition)`, `$$else`, and `$$endif`. Nested conditional sections are supported. The renderer validates conditional directive structure and condition-expression complexity before JXLT compilation. Unsupported directives (including iteration, which is deferred to JEXL-004-T04) are rejected. Missing condition variables fail under the configured strict JEXL behavior. Template execution remains subject to the bounded executor and rendered output writer.
+The rendering PoC supports static text, `${...}` / `#{...}` interpolation, conditional sections using `$$if (condition)`, `$$else`, and `$$endif`, and list iteration using `$$for (var item : collection)` / `$$endfor`. Nested conditions and nested list iteration are supported. The renderer parses the supported directive subset into a controlled internal template tree and evaluates expressions through the restricted JEXL engine. Each render uses an immutable defensive `RenderingContext` snapshot and enforces the aggregate `maxTemplateIterations` budget (default 1,000), per-collection `maxCollectionEntries`, bounded execution deadline and rendered-output limit. Repeated rendering with identical inputs is deterministic. Rendered output is returned as an immutable `String`; callers can persist that value as the accepted delivery-content snapshot so later template changes do not alter it. Empty collections render no loop body; missing collections fail under strict JEXL behavior. Unsupported directives and external includes remain rejected.
 
 Example:
 
@@ -236,7 +236,29 @@ Your request is not currently enabled.
 $$endif
 ```
 
-See [`docs/JEXL-004-JXLT-ASSESSMENT.md`](docs/JEXL-004-JXLT-ASSESSMENT.md) and [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md).
+See `docs/JEXL-004-JXLT-ASSESSMENT.md` and `docs/TEST-PLAN.md`.
+
+## Template Composition Architecture
+
+The project uses a controlled JEXL-based template renderer.
+
+Supported constructs include:
+- Variable interpolation
+- Conditional sections
+- Nested conditions
+- Simple and nested iteration
+- Deterministic rendering
+
+The renderer uses scoped rendering contexts and the existing
+restricted JEXL evaluator.
+
+Pebble was evaluated as an alternative template engine.
+The evaluation concluded that introducing a second expression
+language and additional security integration is not justified
+for the current MVP requirements.
+
+See:
+`docs/JEXL-004-T06-ALTERNATIVE-ENGINE-ASSESSMENT.md`
 
 ## Release documentation SOP
 

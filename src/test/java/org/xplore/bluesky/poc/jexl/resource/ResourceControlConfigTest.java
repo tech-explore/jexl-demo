@@ -43,4 +43,19 @@ class ResourceControlConfigTest {
                 defaults.maxRenderedOutputLength(), defaults.executionTimeout(), 0));
     }
 
+
+    @Test void defaultTemplateIterationLimitIsPositive() {
+        assertEquals(1_000, ResourceControlConfig.DEFAULT.maxTemplateIterations());
+    }
+
+    @Test void rejectsNonPositiveTemplateIterationLimit() {
+        ResourceControlConfig defaults = ResourceControlConfig.DEFAULT;
+        assertThrows(IllegalArgumentException.class, () -> new ResourceControlConfig(
+                defaults.maxExpressionLength(), defaults.maxContextVariables(),
+                defaults.maxContextStringLength(), defaults.maxContextNestingDepth(),
+                defaults.maxCollectionEntries(), defaults.maxExpressionNestingDepth(),
+                defaults.maxExpressionTokens(), defaults.maxExpressionOperators(),
+                defaults.maxRenderedOutputLength(), defaults.executionTimeout(),
+                defaults.maxConcurrentEvaluations(), 0));
+    }
 }
