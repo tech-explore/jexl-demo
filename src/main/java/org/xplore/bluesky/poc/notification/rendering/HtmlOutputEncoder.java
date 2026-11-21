@@ -40,6 +40,9 @@ final class HtmlOutputEncoder {
             throw new IllegalArgumentException("HTML expressions are supported only in text nodes or quoted attribute values");
         }
         String attribute = matcher.group(1).toLowerCase(Locale.ROOT);
+        if (attribute.startsWith("on") || attribute.equals("style")) {
+            throw new IllegalArgumentException("Dynamic expressions are not supported in event-handler or style attributes");
+        }
         char quote = matcher.group(2).charAt(0);
         if (openTag.indexOf(quote, matcher.start(2) + 1) >= 0) {
             throw new IllegalArgumentException("Malformed or unsupported HTML attribute interpolation context");

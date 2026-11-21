@@ -252,3 +252,12 @@ See [`docs/OUTPUT-SAFETY-REPORT.md`](docs/OUTPUT-SAFETY-REPORT.md) for the secur
 ## Plain-text output handling (JEXL-005-T03)
 
 Use `renderPlainText(template, context)` for explicit plain-text output. It preserves special characters, markup-looking values, and LF/CRLF newline sequences; it does not HTML-escape content. The caller is responsible for delivering/displaying the result as `text/plain` (for example, `Content-Type: text/plain; charset=UTF-8`). Do not place plain-text output into an HTML document as though it were safe HTML; use `renderHtml(...)` for supported HTML output.
+
+## Untrusted HTML input coverage (JEXL-005-T04)
+
+The T04 regression suite exercises untrusted values in HTML text nodes, quoted attributes, URL attributes, and selected conditional sections. Text and attribute values are encoded according to their detected context; URL values additionally pass the existing URI/scheme checks. Conditional selection does not bypass output encoding. This test coverage does not expand the supported HTML contexts or remove the documented limitations of the lexical context recognizer.
+
+
+## HTML output safety boundary
+
+Use `renderHtml(...)` for supported HTML output contexts and `renderPlainText(...)` for plain text. HTML output encoding is not HTML sanitization: dynamic values are encoded or rejected by context, while static template markup is preserved and must come from a trusted, reviewed source. No limited-HTML sanitizer or allowlist is included. See `docs/OUTPUT-SAFETY-REPORT.md` for the supported contexts, deferred sanitizer capability, and production limitations.

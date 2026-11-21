@@ -564,3 +564,52 @@ All paths are relative to the `jexl-demo/` project root.
 
 **Deleted files**
 - None
+
+
+## JEXL-005-T04 — Untrusted variable context coverage (archive 0.8.15)
+
+Adds focused regression tests for untrusted values in HTML text nodes, quoted attributes, URL attributes, and selected conditional sections. The tests verify context-sensitive encoding, URL scheme validation, and that conditional branch selection does not bypass the existing HTML output-safety rules. No production rendering behavior, output format, or supported interpolation context is changed. Documentation is updated in the README, cumulative user manual, output-safety report, and test plan.
+
+**Verification:** Maven is unavailable in the package-preparation environment. Maven tests have not been executed here; project-owner verification with `mvn clean test` is required. ZIP integrity verification is separate from Maven test verification.
+
+### Complete file-change inventory — JEXL-005-T04
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified files**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/OUTPUT-SAFETY-REPORT.md`
+- `docs/TEST-PLAN.md`
+- `docs/USER-MANUAL.md`
+
+**Added files**
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/HtmlUntrustedInputContextTest.java`
+
+**Deleted files**
+- None
+
+
+## JEXL-005-T05 — Output sanitization boundaries (archive 0.8.16)
+
+Defines and tests the boundary between context-sensitive output encoding and HTML sanitization. The PoC does not implement a sanitizer or limited-HTML allowlist. Dynamic values in supported HTML contexts are encoded; unsupported dangerous interpolation contexts and unsafe URL schemes are rejected. Static template markup is preserved and must therefore be trusted and reviewed. Adds regression tests for this distinction and for failure without returning partial output. Updates the README, cumulative user manual, output-safety report, and test plan.
+
+**Verification:** Maven is unavailable in the package-preparation environment. Maven tests have not been executed here; project-owner verification with `mvn clean test` is required. ZIP integrity verification is separate from Maven test verification.
+
+### Complete file-change inventory — JEXL-005-T05
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified files**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/OUTPUT-SAFETY-REPORT.md`
+- `docs/TEST-PLAN.md`
+- `docs/USER-MANUAL.md`
+
+**Added files**
+- `src/main/java/org/xplore/bluesky/poc/notification/rendering/HtmlOutputEncoder.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/OutputSanitizationBoundaryTest.java`
+
+**Deleted files**
+- None

@@ -90,6 +90,31 @@ Dynamic interpolation is rejected in:
 
 Do not interpolate untrusted values into JavaScript, CSS, event-handler attributes, SVG, or raw HTML. Static template markup must come from a trusted and governed source.
 
+### 5.4 Untrusted values and conditional sections
+
+Treat every dynamic context value as untrusted unless the application has an independent reason to trust it. In HTML mode, dynamic values in supported text-node and quoted-attribute positions are encoded for that position. URL attributes additionally undergo the renderer's URI syntax and scheme checks. The same rules apply when an interpolation appears inside a selected `$$if`/`$$else` branch; conditional selection does not make a value trusted.
+
+For example, a conditional branch may contain ordinary HTML markup and a dynamic value:
+
+```text
+$$if (showDetails)
+<p title="${detail}">${detail}</p>
+$$else
+<p>Details unavailable</p>
+$$endif
+```
+
+The `detail` value is encoded independently in the title attribute and text node. URL attributes in conditional branches remain subject to URL validation. An unsafe URL or an unsupported interpolation context fails rendering; callers should handle that failure without returning partially rendered content. Do not use conditional directives to place dynamic values into JavaScript, CSS, event-handler attributes, unquoted attributes, comments, or raw HTML.
+
+
+### 5.5 Encoding is not sanitization
+
+`renderHtml(...)` encodes dynamic values for supported HTML contexts; it does not sanitize HTML markup. The renderer does not provide a limited-HTML mode or an HTML allowlist. Static markup in the template is preserved exactly, including potentially dangerous elements or attributes. Consequently, template source must be trusted, reviewed, and protected from untrusted modification.
+
+Dynamic expressions in unsupported contexts (including script, event-handler, and style-attribute contexts) are rejected. Unsafe URL schemes are rejected rather than rewritten. If an application needs to accept user-authored rich HTML, it must use a separately selected and vetted HTML sanitizer with an explicit allowlist before that markup is trusted. This capability is outside the demo's scope.
+
+If rendering fails, treat the entire render as failed and do not publish any partial content. The renderer returns a complete string only after successful rendering.
+
 ## 6. Template composition
 
 The renderer supports `${...}` and `#{...}` expressions, conditional sections, and bounded list iteration. The supported conditional syntax is:
@@ -125,7 +150,7 @@ Nested conditionals and iterations are supported within the renderer's configure
 ## 8. Troubleshooting
 
 | Symptom | Check |
-|---|---|
+| --- | --- |
 | Maven dependency resolution fails | Check network access and Maven repository configuration |
 | Tests fail | Review the first failing test and its assertion; rerun `mvn clean test` after changes |
 | Expression rejected | Check expression syntax, complexity limits, and the restricted JEXL feature profile |
@@ -140,3 +165,5 @@ Nested conditionals and iterations are supported within the renderer's configure
 - `docs/SECURITY-THREAT-MODEL.md` — security assumptions and limitations
 - `docs/RESOURCE-CONTROL-DESIGN.md` — execution and input/output limits
 - `RELEASE-NOTES.md` — release history and exact file-change inventories
+
+### 

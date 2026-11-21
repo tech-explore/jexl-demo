@@ -372,3 +372,29 @@ Approved policy: primary output formats are `TEXT` and `HTML`; plain text and HT
 | P-04 | Compare legacy `render(...)` with explicit `renderPlainText(...)` | Outputs are identical | `PlainTextOutputHandlingTest` — added; owner verification pending |
 
 Plain-text rendering does not itself control downstream browser interpretation. Callers must use a `text/plain` media type and must not embed the result as trusted HTML. Run the complete regression suite with `mvn clean test`; T03 remains pending until the project owner confirms success.
+
+### JEXL-005-T04 — Untrusted variable context coverage
+
+| ID | Scenario | Expected result | Test evidence/status |
+|---|---|---|---|
+| U-01 | Untrusted markup/script-like value in an HTML text node | Value is encoded and emitted as text | `HtmlUntrustedInputContextTest` — added; owner verification pending |
+| U-02 | Untrusted quote/delimiter payload in a quoted attribute | Attribute metacharacters are encoded; payload cannot terminate the quoted value | `HtmlUntrustedInputContextTest` — added; owner verification pending |
+| U-03 | Untrusted HTTPS URL with query parameters | URL passes current scheme validation and query ampersands are attribute-encoded | `HtmlUntrustedInputContextTest` — added; owner verification pending |
+| U-04 | Untrusted `javascript:` URL | Rendering is rejected | `HtmlUntrustedInputContextTest` — added; owner verification pending |
+| U-05 | Untrusted value in selected conditional text and attribute contexts | Context-specific encoding remains active inside selected branch | `HtmlUntrustedInputContextTest` — added; owner verification pending |
+| U-06 | Unsafe URL in selected conditional branch | Rendering is rejected by URL validation | `HtmlUntrustedInputContextTest` — added; owner verification pending |
+
+The task adds regression coverage only; it does not broaden supported HTML contexts or make the lexical context recognizer a complete HTML parser. Run the complete suite with `mvn clean test`. T04 remains pending until the project owner confirms success.
+
+
+### JEXL-005-T05 — Output sanitization boundaries
+
+| ID | Scenario | Expected result | Test evidence/status |
+|---|---|---|---|
+| S-01 | Dynamic markup-like value in supported HTML text context | Encoded as data; no sanitizer behavior is implied | `OutputSanitizationBoundaryTest` — added; owner verification pending |
+| S-02 | Dangerous markup authored statically in trusted template | Preserved unchanged; report explicitly identifies template source as trusted | `OutputSanitizationBoundaryTest` — added; owner verification pending |
+| S-03 | Dynamic interpolation in script or event-handler context | Rendering rejected, not sanitized | `OutputSanitizationBoundaryTest` — added; owner verification pending |
+| S-04 | Unsafe URL scheme | Rendering rejected, not rewritten or sanitized | `OutputSanitizationBoundaryTest` — added; owner verification pending |
+| S-05 | Rendering fails after earlier literal content | Caller receives failure; no partial rendered string is returned | `OutputSanitizationBoundaryTest` — added; owner verification pending |
+
+Policy: no HTML sanitizer or limited-HTML allowlist is implemented in this PoC. Encoding applies to dynamic values in supported contexts; sanitization of markup is a separate, deferred capability. Static template HTML is trusted input and is not sanitized. Any future rich-HTML feature requires a separately approved sanitizer and explicit allowlist policy. Run `mvn clean test`; T05 is not complete until the project owner confirms success.
