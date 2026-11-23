@@ -96,7 +96,7 @@ JEXL-002 is the approved follow-on milestone. Its target release is v0.5.0; incr
 ## 4. Configuration defaults and measurement semantics
 
 | Setting | Default | Measurement/application |
-|---|---:|---|
+| --- | --- | --- |
 | `maxExpressionLength` | 4,096 | Each `${...}` expression source, Java `String.length()` units |
 | `maxContextVariables` | 50 | Top-level context variable count |
 | `maxContextStringLength` | 4,096 | Each context string value, variable name and nested map key |
@@ -120,7 +120,7 @@ These values remain provisional until the relevant JEXL-002 tasks validate or re
 - T07 — Resource exhaustion and recovery tests: passed based on project-owner confirmation.
 - T08 — Consolidated execution-safety report, recovery behaviour flowchart and final regression validation: passed based on project-owner confirmation.
 
-See [`docs/EXECUTION-SAFETY-REPORT.md`](docs/EXECUTION-SAFETY-REPORT.md) for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
+See `docs/EXECUTION-SAFETY-REPORT.md` for the acceptance-criteria assessment, test evidence, provisional limits, timeout/cancellation semantics, process-isolation requirements and logging recommendation.
 
 A successful input-limit test does not establish CPU/heap ceilings, execution termination, output bounds, concurrency isolation or process-level containment. Any requirement that cannot be reliably enforced in-process must be explicitly recorded as requiring process isolation.
 
@@ -613,3 +613,83 @@ All paths are relative to the `jexl-demo/` project root.
 
 **Deleted files**
 - None
+
+
+## JEXL-005-T05 — Output sanitization boundaries (archive 0.8.16)
+
+**Owner verification:** PASSED — project owner confirmed `mvn clean test` on this archive.
+
+The cumulative user manual was structurally corrected: subsections 5.4 and 5.5 now appear under Section 5, immediately after 5.3, before Section 6. No runtime behavior changed as part of this documentation correction. JEXL-005 T01–T05 is complete based on project-owner confirmations.
+
+## JEXL-006 — Tenant-context isolation (archive 0.8.17)
+
+Adds regression coverage for tenant-labelled context isolation when compiled expressions and a renderer are reused. Tests cover independent evaluation contexts over one cached expression, concurrent tenant-labelled rendering through one renderer using scalar context variables, and cache instance separation. The work does not introduce tenant authentication, authorization, tenant discovery, tenant-aware engine configuration, or tenant-specific cache partitioning. Expressions remain tenant-neutral; evaluation data is supplied separately per call. The report documents the host application's responsibility to authorize access and derive tenant scope from trusted context.
+
+**Verification:** Maven was not available in the package-preparation environment. Maven tests have not been executed here; project-owner verification with `mvn clean test` is required. ZIP integrity verification is separate from Maven test verification.
+
+### Complete file-change inventory — JEXL-006 (archive 0.8.17)
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified files**
+- `README.md`
+- `RELEASE-NOTES.md`
+- `docs/TEST-PLAN.md`
+- `docs/USER-MANUAL.md`
+
+**Added files**
+- `docs/TENANT-CONTEXT-ISOLATION-REPORT.md`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/TenantContextIsolationTest.java`
+
+**Deleted files**
+- None
+
+
+## JEXL-006 — Concurrent isolation test correction (archive 0.8.18)
+
+The project-owner test run exposed that the concurrent-render test attempted to read `attributes.scope` from a nested Map. The deny-all JEXL sandbox intentionally does not allow Map property introspection, so strict evaluation correctly raised `JexlException.Property`. The test now uses a top-level scalar `scope` variable to validate concurrent tenant-labelled evaluation-context isolation without broadening sandbox permissions. Nested map/list defensive copying and immutability remain covered by the existing context snapshot tests; nested Map property access remains unsupported. No production code or security configuration is changed.
+
+**Verification:** The project owner reported one error in the preceding archive. This correction is packaged for re-verification; Maven tests have not been executed in this environment.
+
+### Complete file-change inventory — JEXL-006 correction (archive 0.8.18)
+
+All paths are relative to the `jexl-demo/` project root.
+
+**Modified files**
+- `RELEASE-NOTES.md`
+- `docs/TENANT-CONTEXT-ISOLATION-REPORT.md`
+- `docs/TEST-PLAN.md`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/TenantContextIsolationTest.java`
+
+**Added files**
+- None
+
+**Deleted files**
+- None
+
+# Release 0.8.19
+**Release type:** Documentation-only
+**Related task:** JEXL-006 — Concurrent Rendering and Tenant Context Isolation
+## Changes
+### Documentation
+- Expanded the user manual with a Rendering Context section.
+- Documented the `RenderingContext` constructors and supported input types.
+- Documented defensive copying, immutability and configurable resource limits.
+- Added tenant-context isolation guidance.
+- Added Mermaid diagrams describing rendering-context lifecycle and concurrent rendering.
+- Documented host-application responsibilities and security boundaries.
+- Added tenant-context isolation implementation and regression-test documentation.
+### Implementation
+No production implementation changes are included in this documentation-only release.
+### Testing
+The JEXL-006 implementation baseline was previously verified with:
+```javascript
+mvn clean test
+```
+The tenant-context isolation regression coverage is documented in `TenantContextIsolationTest`.
+## Compatibility
+No runtime behaviour or public API changes are intended in this documentation-only release.
+## Commit Message
+```javascript
+docs(jexl-006): document tenant-context isolation
+```

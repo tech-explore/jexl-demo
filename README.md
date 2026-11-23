@@ -261,3 +261,8 @@ The T04 regression suite exercises untrusted values in HTML text nodes, quoted a
 ## HTML output safety boundary
 
 Use `renderHtml(...)` for supported HTML output contexts and `renderPlainText(...)` for plain text. HTML output encoding is not HTML sanitization: dynamic values are encoded or rejected by context, while static template markup is preserved and must come from a trusted, reviewed source. No limited-HTML sanitizer or allowlist is included. See `docs/OUTPUT-SAFETY-REPORT.md` for the supported contexts, deferred sanitizer capability, and production limitations.
+
+
+## Tenant-context isolation (JEXL-006)
+
+The PoC validates that immutable rendering-context snapshots, request-local render state, and context-neutral cached expressions do not leak values across tenant-labelled requests, including concurrent use of a shared renderer. These tests do not implement tenant authentication or authorization. See [`docs/TENANT-CONTEXT-ISOLATION-REPORT.md`](docs/TENANT-CONTEXT-ISOLATION-REPORT.md).
