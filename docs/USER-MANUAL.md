@@ -2,7 +2,9 @@
 # JEXL Expression Demo — User Manual
 
 **Project version:** `0.8.0`  
-**Status:** Incremental manual; HTML rendering instructions are provisional until JEXL-005-T02 passes project-owner verification.
+**Documentation status:** Incremental user manual for the JEXL Demo implementation baseline.
+This manual describes the JEXL-006 implementation baseline and the subsequently recorded JEXL-005 verification history. HTML rendering instructions should be read in the context of the applicable JEXL-005 task and its recorded verification status, rather than being treated as universally provisional.
+The JEXL-007 Spring Boot integration material describes approved design decisions. It must not be interpreted as evidence that Spring Boot integration is already implemented or available in the current application.
 
 # 1. Purpose
 
@@ -275,6 +277,14 @@ flowchart TD
 ```
 The JEXL rendering component receives the prepared context. It does not independently establish the caller's identity or authorization.
 
+## 7.8 Nested Map and Collection Inputs
+`RenderingContext` accepts supported primitive values, lists and maps with String keys. Nested structures are recursively validated and defensively copied according to the configured resource limits.
+Acceptance of a nested map as input data does not imply that arbitrary nested map property access or general Map/List introspection is enabled in JEXL expressions.
+The restricted JEXL engine retains its deny-all sandbox policy. Broad Map/List introspection is not enabled as a convenience for accessing nested input structures.
+Applications must therefore distinguish between:
+- **Input validation and storage:** supported nested map and collection structures can be supplied to `RenderingContext`, subject to configured limits.
+- **Expression access:** access remains governed by the restricted engine and sandbox policy. Do not assume that nested property navigation, arbitrary method calls or collection introspection are supported.
+Do not pass application objects, service objects, persistence entities or other unrestricted objects into the rendering context. Unsupported input types are rejected by the context validation boundary.
 # 8. Tenant Context Isolation
 ## 8.1 Overview
 The JEXL rendering implementation supports independent rendering contexts for separate requests, including requests associated with different tenants.
@@ -419,7 +429,26 @@ The rendering implementation separates compiled expression reuse from request-sp
 `RenderingContext` provides an immutable, bounded snapshot of permitted rendering inputs. Independent rendering operations use independent contexts, and the regression tests verify that concurrent requests do not exchange their tenant-like values.
 This is an important foundation for safe multi-tenant integration, but authentication, authorization, tenant-aware data access and cross-service context propagation remain responsibilities of the host application.
 
-# 9. Security guidance
+# 9. Spring Boot Integration — Planned Capability
+Spring Boot integration is tracked under JEXL-007 — Spring Boot Integration and Performance Validation.
+The following design documents have been approved:
+- JEXL-007.1 — Spring Boot Integration Architecture.
+- JEXL-007.2 — Dependency Injection and Configuration Design v0.1.
+- JEXL-007.3 — Concurrent Execution Test Design v1.0.
+- JEXL-007.4 — Performance Benchmarking Strategy v0.2.
+The approved design keeps the JEXL core independent of Spring and introduces Spring-managed infrastructure components around it.
+The intended component model includes:
+- A restricted JEXL engine.
+- A shared `ExpressionCompiler` with a bounded, tenant-neutral compilation cache.
+- A shared `ExpressionTemplateRenderer`.
+- Immutable, centrally configured `ResourceControlConfig`.
+- Request-specific `RenderingContext` instances.
+- A renderer-owned `BoundedExpressionExecutor`.
+**Implementation status:** These approvals describe the target architecture and implementation requirements. They do not establish that the Spring beans, configuration binding, lifecycle integration, or Spring application integration tests have been implemented.
+Until JEXL-007 implementation and acceptance are completed, users must not assume that the documented Spring-managed component model is available as a delivered application capability.
+
+
+# 10. Security guidance
 
 - Use the restricted JEXL engine configuration; do not replace it with a permissive engine.
 - Do not expose arbitrary application objects through `RenderingContext`.
@@ -429,7 +458,7 @@ This is an important foundation for safe multi-tenant integration, but authentic
 - The demo's in-process resource controls are not a hard operating-system CPU or memory boundary.
 - Do not use this experimental project as a production security boundary.
 
-# 10. Troubleshooting
+# 11. Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -439,7 +468,7 @@ This is an important foundation for safe multi-tenant integration, but authentic
 | Rendering rejected | Check missing values, malformed directives, iteration/output limits, and unsupported HTML interpolation contexts |
 | URL rejected | Check URI syntax, whitespace/control characters, and the permitted URL schemes |
 
-# 11. Related documentation
+# 12. Related documentation
 
 - `README.md` — project overview and quick start
 - `docs/TEST-PLAN.md` — consolidated test plan and task evidence

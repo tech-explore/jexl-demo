@@ -40,7 +40,7 @@ For untrusted expressions requiring strong availability guarantees, the recommen
 | `maxExpressionOperators` | 64 | Lexically counted operators | Not a CPU cost model |
 | `maxRenderedOutputLength` | 16,384 | Cumulative rendered Java string length | An expression result may allocate an intermediate string before its size is checked |
 | `executionTimeout` | 250 ms | Caller wait deadline per expression evaluation | Timeout does not forcibly stop non-cooperative computation |
-| `maxConcurrentEvaluations` | 4 | Maximum concurrent executor workers; zero-capacity handoff | A stuck task continues occupying a worker until it exits |
+| `maxConcurrentEvaluations` | 4 | Maximum admitted in-flight operations; bounded internal hand-off buffer | A stuck task retains its admission permit until it exits |
 
 These are PoC defaults, not production sizing recommendations. They require representative workload measurement before use as operational service limits.
 
@@ -48,7 +48,7 @@ These are PoC defaults, not production sizing recommendations. They require repr
 
 1. The renderer validates expression source and lexical complexity before compilation.
 2. An evaluation is submitted to a bounded worker executor.
-3. If worker capacity is unavailable, submission is rejected; there is no unbounded waiting queue.
+3. If all admission permits are held, submission is rejected. A bounded internal hand-off buffer exists only to absorb worker lifecycle timing; it cannot increase the configured in-flight capacity.
 4. The caller waits for the configured deadline.
 5. On timeout, the caller receives a controlled timeout outcome and the executor requests cancellation using interruption.
 6. If the task cooperates, the worker can become available again.
@@ -79,7 +79,7 @@ flowchart TD
     L -->|No| N[Worker remains occupied]
     N --> O{Any worker capacity remains?}
     O -->|Yes| P[Continue accepting within remaining capacity]
-    O -->|No| Q[Reject new evaluations; no queue growth]
+    O -->|No| Q[Reject new evaluations; bounded admission remains full]
     P --> S[Occupied worker becomes reusable only after task exits]
     Q --> S
     S --> T[Resume normal bounded admission]
@@ -89,7 +89,7 @@ flowchart TD
 
 1. **Request recovery:** The caller receives a controlled timeout or rejection response. This protects the caller's wait but does not terminate computation.
 2. **Worker recovery:** Interruption is a cancellation request. A worker is reusable only after its task has actually exited; a non-cooperative task continues to occupy its worker.
-3. **Capacity recovery:** Remaining worker slots can continue serving requests. If all slots are occupied, new requests are rejected because the executor has no waiting queue. Capacity returns as occupied tasks eventually exit.
+3. **Capacity recovery:** Remaining worker slots can continue serving requests. If all slots are occupied, new requests are rejected because all configured admission permits remain held. The internal hand-off buffer is bounded and does not increase the admitted in-flight count. Capacity returns as occupied tasks eventually exit.
 4. **Process recovery:** The in-process demo cannot safely kill a non-cooperative Java thread. Where hard termination and resource reclamation are required, an external supervisor must terminate and restart an isolated worker process/container under OS-enforced limits. This is a future architecture, not an implemented automatic recovery path.
 
 The flow is consistent with the detailed execution model in [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md). It does not imply that `Future.cancel(true)` proves task termination.

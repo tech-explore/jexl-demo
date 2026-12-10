@@ -35,14 +35,14 @@ flowchart TD
 3. If the operation completes in time, its result is returned.
 4. If the deadline expires, the caller receives a controlled timeout outcome and cancellation is requested with interruption.
 5. A cooperative operation observes interruption and exits, releasing its worker slot.
-6. A non-cooperative operation may continue running and retain its worker slot. Other slots remain usable, but submissions are rejected once all configured slots are occupied; work is not accumulated in a queue.
+6. A non-cooperative operation may continue running and retain its worker slot and admission permit. Other slots remain usable, but submissions are rejected once all configured permits are held. A bounded internal hand-off buffer absorbs worker lifecycle timing; it cannot admit work beyond the configured in-flight limit.
 
 ## Guarantees and limitations
 
 - The caller deadline bounds how long the caller waits, subject to JVM scheduling and method-call overhead; it is not a hard real-time guarantee.
 - `Future.cancel(true)` requests interruption. It does not prove that the underlying computation has stopped.
 - Java does not provide a safe mechanism to forcibly terminate an arbitrary running thread.
-- The bounded-worker, zero-capacity-queue policy bounds evaluation worker growth and avoids an accumulating work queue, but stuck tasks can occupy worker slots and deny new evaluation once all slots are occupied.
+- Fixed worker count plus semaphore admission bounds in-flight evaluations. A bounded internal hand-off buffer does not increase admission capacity; stuck tasks retain permits and can deny new evaluations once all permits are held.
 - Daemon-thread shutdown does not reclaim CPU or heap while a non-cooperative task continues running.
 - This in-process model does not establish hard CPU, memory, or execution-time isolation.
 
@@ -51,15 +51,14 @@ If hostile or non-cooperative expressions must be contained with guaranteed term
 
 ## T06 concurrency update
 
-The executor now supports a configured fixed maximum number of concurrent evaluation workers (`maxConcurrentEvaluations`, provisional default 4). The handoff queue remains zero-capacity. Each accepted task is assigned to an available worker; when all workers are occupied, a new submission is rejected. A timeout still requests interruption only for the corresponding task. A non-cooperative task can continue to occupy its worker; if all workers become occupied by such tasks, all new submissions are rejected. This is bounded concurrency and fail-closed admission, not hard CPU/memory isolation.
+The executor supports a configured fixed maximum number of concurrent evaluation workers (`maxConcurrentEvaluations`, provisional default 4). A semaphore admits no more than that number of in-flight operations. The executor has a bounded internal hand-off buffer to avoid false rejection during the short interval between callable completion and worker readiness; the buffer cannot admit additional work beyond the semaphore limit. When all permits are held, a new submission is rejected. A timeout requests interruption only for the corresponding task. A non-cooperative task retains its permit until it actually exits. This is bounded concurrency and fail-closed admission, not hard CPU/memory isolation.
 
 
 ## Worker recovery behavior (JEXL-002-T07)
 
 Worker capacity is reusable after a callable completes or throws. When a deadline expires, cancellation
 is requested. If the task cooperates with interruption and exits, the worker can serve another request.
-If the task ignores interruption, it continues to occupy its worker slot and the zero-capacity handoff
-queue causes new submissions to be rejected. When that task eventually exits, the worker slot can be
+If the task ignores interruption, it continues to occupy its worker slot and the admission semaphore causes new submissions to be rejected once all configured permits are held. When that task eventually exits, the worker slot can be
 reused. The recovery tests use latches to control these transitions deterministically.
 
 This behavior limits concurrent in-process tasks; it does not reclaim CPU or memory from a computation

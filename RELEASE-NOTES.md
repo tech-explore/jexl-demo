@@ -4,19 +4,27 @@
 **Project version:** 0.8.0 (JEXL-004 template composition — T04 working increment)  
 **Java:** 21  
 **Apache Commons JEXL:** 3.7.1  
-**Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.6.0`  
+**Maven coordinates:** `org.xplore.bluesky.poc:jexl-expression-demo:0.8.0` 
+**Maven project version:** `0.8.0`
+**Documentation release:** `0.8.19`
 **Project directory:** `jexl-demo`
-
-This file consolidates the release history previously maintained in multiple `RELEASE-NOTES-0.4.0-*.md` files. Individual task release-note files have been retired; this is the single release-notes document.
 
 ## 1. Baseline and packaging
 
-- The project is a standalone JEXL evaluation and security-validation demo.
-- Java packages and Maven group coordinates use the neutral namespace `org.xplore.bluesky.poc`.
-- The archive root directory is `jexl-demo`.
-- The JEXL-001 development baseline was `0.4.0`; the completed JEXL-002 release is `0.5.0`, without `-SNAPSHOT`.
-- The project remains on Java 21 and Apache Commons JEXL 3.7.1.
-- No Spring Boot, Clinical MVP, or external application integration is introduced.
+The current documented baseline is the JEXL-006 implementation verified by the project owner using `mvn clean test` on the archive `jexl-demo-0.8.18-jexl-006-concurrent-test-fix.zip`.
+Documentation release `0.8.19` records documentation reconciliation and the JEXL-007 design status. It does not represent a new Maven implementation release or claim additional implementation changes.
+The Maven POM version remains `0.8.0`.
+JEXL-007 design status:
+| Work item | Status |
+| --- | --- |
+| JEXL-007.1 — Spring Boot Integration Architecture | Approved |
+| JEXL-007.2 — Dependency Injection and Configuration Design | Approved v0.1 |
+| JEXL-007.3 — Concurrent Execution Test Design | Approved v1.0 |
+| JEXL-007.4 — Performance Benchmarking Strategy | Approved v0.2 |
+| JEXL-007.5 — Resource and Scalability Validation | Pending |
+| JEXL-007.6 — Integration and Regression Acceptance | Pending |
+These statuses describe design approval and work-item progress. They do not imply that Spring Boot integration, concurrent integration tests, performance benchmarks or final acceptance have been completed.
+The source reconciliation identified that `ExpressionTemplateRenderer` still calls `JexlEngine.createExpression()` directly in its evaluation and validation paths. The approved JEXL-007 design requires all expression compilation and validation to be delegated to `ExpressionCompiler`. This remains an implementation requirement.
 
 ## 2. JEXL-001 — Security validation baseline (T01–T09)
 
@@ -361,6 +369,7 @@ A deeper review of the repeated T03 failures identified an escaping defect in `n
 **Modified**
 - `src/main/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRenderer.java`
 - `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRendererTest.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionCompilerTest.java`
 - `RELEASE-NOTES.md`
 
 **Added**
@@ -693,3 +702,132 @@ No runtime behaviour or public API changes are intended in this documentation-on
 ```javascript
 docs(jexl-006): document tenant-context isolation
 ```
+
+# Documentation Release 0.8.19 — JEXL-007 Design Status and Documentation Reconciliation
+**Release type:** Documentation update
+**Maven project version:** 0.8.0
+**Documentation release:** 0.8.19
+**Summary**
+- Reconciles the documented JEXL-006 baseline and the JEXL-007 design status.
+- Separates the Maven POM version (`0.8.0`) from the documentation release number (`0.8.19`).
+- Records approval of JEXL-007.2 Dependency Injection and Configuration Design v0.1.
+- Records approval of JEXL-007.3 Concurrent Execution Test Design v1.0.
+- Records approval of JEXL-007.4 Performance Benchmarking Strategy v0.2.
+- Clarifies that design approval does not establish implementation, test execution, benchmark execution or final acceptance.
+- Records the requirement to route all renderer expression compilation and validation through `ExpressionCompiler`.
+- Preserves earlier task-level verification statements as historical records.
+**Implementation status**
+No new implementation capability is claimed by this documentation release. Spring Boot integration, compiler integration changes, concurrent integration test execution, performance benchmarking and final JEXL-007 acceptance remain pending verification.
+**File inventory**
+The exact modified, added and deleted file inventory must be completed against the actual release package. Do not infer or claim file changes from this release-note text alone.
+- Modified files: To be confirmed against the packaged release.
+- Added files: To be confirmed against the packaged release.
+- Deleted files: None claimed.
+# JEXL-007.4.3.4 — Metrics and Reporting
+**Release type:** Benchmark harness and reporting update  
+**Maven project version:** 0.8.0  
+**Documentation release:** 0.8.20  
+**Status:** Patch prepared; user-side Maven verification pending
+
+## Changes
+- Added common workload-report validation for schema version 1.1, exact `reportingWorkItem` identity (`JEXL-007.4.3.4`), workload presence, request-count reconciliation and measurement duration.
+- Preserved `workItem` as the measured workload definition and added a separate `reportingWorkItem` field to prevent the reporting increment from being confused with the workload increment.
+- Printed effective single-thread warm-up and measurement iteration counts to make command-line smoke-run overrides directly observable.
+- Added `workload-summary.csv` with workload counts, successful throughput and latency distribution fields.
+- Added `resource-samples.csv` with an explicitly labelled post-run JVM snapshot; it is not periodic or during-workload sampling.
+- Added `report-validation.json` and links to the artifacts in each Markdown run summary.
+- Added focused tests for report reconciliation and artifact generation.
+- Kept the single-thread and concurrent workload definitions unchanged.
+- Kept the full concurrent benchmark deferred; no failed attempt is promoted to accepted performance evidence.
+
+## File inventory
+**Modified**
+- `src/jmh/java/org/xplore/bluesky/poc/jexl/benchmark/integration/IntegrationSingleThreadWorkload.java`
+- `src/jmh/java/org/xplore/bluesky/poc/jexl/benchmark/integration/IntegrationConcurrentWorkload.java`
+- `RELEASE-NOTES.md`
+
+**Added**
+- `src/jmh/java/org/xplore/bluesky/poc/jexl/benchmark/integration/IntegrationReportSupport.java`
+- `src/test/java/org/xplore/bluesky/poc/jexl/benchmark/integration/IntegrationReportSupportTest.java`
+- `docs/JEXL-007.4.3.4-METRICS-AND-REPORTING.md`
+- `README-JEXL-007.4.3.4.md`
+
+**Deleted**
+- None
+
+## Verification
+The report-support class compiled with Java 21 and its standalone report-generation smoke check passed against representative single-thread and concurrent report structures. Maven was unavailable in the preparation environment, so the Maven test/build and Spring-integrated harness execution have not been independently verified. User-side verification is required before accepting this increment.
+
+## Compatibility
+No POM, production renderer, compiler, executor or resource-control configuration changes are included. Existing JSON reports remain historical schema 1.0 evidence; new runs generated by the updated harness use schema 1.1.
+
+# JEXL-007.5 — Resource and Scalability Validation (implementation step 1)
+**Release type:** Resource-validation tests and finite-load evidence harness  
+**Maven project version:** 0.8.0  
+**Status:** Source changes prepared; user-side Java 21/Maven verification pending
+
+## Changes
+- Added Spring-managed renderer pressure tests for invalid external resource-property binding, capacity saturation/rejection, timeout/cancellation, recovery, and cooperative in-flight shutdown.
+- Added exact-at-limit tests for individual expression nesting/token/operator dimensions, expression-length pre-compilation rejection, and aggregate nested template iteration.
+- Added a finite repeated-load harness separate from JEXL-007.4.3, with bounded worker/operation settings, operation accounting, periodic heap/CPU/thread sampling, run metadata, and source-tree SHA-256.
+- Kept production source, POM, resource-control defaults, executor behavior, and sandbox policy unchanged.
+
+## File inventory
+**Modified**
+- `src/test/java/org/xplore/bluesky/poc/jexl/resource/ExpressionComplexityValidatorTest.java`
+- `src/test/java/org/xplore/bluesky/poc/jexl/resource/ResourceInputLimitsTest.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionTemplateRendererTest.java`
+- `src/test/java/org/xplore/bluesky/poc/notification/rendering/ExpressionCompilerTest.java`
+- `RELEASE-NOTES.md`
+- `docs/JEXL-007.5-SOURCE-TO-ACCEPTANCE-COVERAGE-MATRIX.md`
+
+**Added**
+- `src/test/java/org/xplore/bluesky/poc/jexl/spring/JexlSpringResourcePressureTest.java`
+- `src/test/java/org/xplore/bluesky/poc/jexl/validation/ResourceScalabilityHarnessTest.java`
+- `docs/JEXL-007.5-IMPLEMENTATION-STEP-1.md`
+- `README-JEXL-007.5-STEP-1.md`
+
+**Deleted**
+- None
+
+## Verification
+The source changes were reviewed against the uploaded JEXL-Demo baseline. Maven is not installed in the preparation environment; no compilation, test execution, finite-load run, or build success is claimed. User-side focused tests, harness execution, full regression suite, and evidence review are required before acceptance.
+
+## Limitations
+The finite-load harness is a bounded functional/resource observation, not a performance benchmark or capacity certification. JVM observations do not establish hard CPU/heap containment. JEXL-007.4.3.3 remains deferred and unchanged.
+
+
+# JEXL-007.5 — Bounded Completion Pass
+**Release type:** Test-only Spring integration correction and acceptance-status reconciliation  
+**Maven project version:** 0.8.0 (unchanged)  
+**Status:** Bounded completion pass verified; JEXL-007.5 remains partially accepted
+
+## Changes
+- Corrected the Spring pressure test to inject its test-only compiler explicitly into the Spring-managed renderer.
+- Reconciled RV-01 through RV-08 evidence status; RV-06 remains partially accepted with telemetry gaps explicitly deferred.
+- Added verification commands and exact file inventory.
+
+## File inventory
+**Modified:** `src/test/java/org/xplore/bluesky/poc/jexl/spring/JexlSpringResourcePressureTest.java`; `docs/JEXL-007.5-RESOURCE-AND-SCALABILITY-VALIDATION.md`; `docs/JEXL-007.5-SOURCE-TO-ACCEPTANCE-COVERAGE-MATRIX.md`; `README-JEXL-007.5.md`; `RELEASE-NOTES.md`.
+
+**Added:** `docs/JEXL-007.5-BOUNDED-COMPLETION-RELEASE-NOTES.md`.
+
+## Owner verification (2026-12-03)
+- Isolated CT17 passed, including five repeated invocations.
+- Full `mvn -Pbenchmarks test`: BUILD SUCCESS; 174 tests, 0 failures, 0 errors, 0 skipped; 11.325 seconds.
+- RV-06 remains partially accepted because non-heap, GC, compiler-cache and executor telemetry are absent from the supplied reports. RV-02 exact-boundary caveats remain documented.
+
+No production source, POM, resource defaults, sandbox policy or executor behaviour changed. JEXL-007.4.3.3 remains deferred.
+
+
+# JEXL-007.4.3.3 — Executor hand-off and concurrent report correction (2026-12-08)
+
+**Status:** Source correction prepared; owner-side Maven verification pending.
+
+- Replaced `SynchronousQueue`-only submission with semaphore admission and a bounded internal hand-off buffer. The semaphore keeps active plus queued operations at or below `maxConcurrentEvaluations`; genuine saturation remains fail-closed.
+- Permit release is tied to actual callable completion, not merely caller timeout/future cancellation. Non-cooperative work retains its permit until it exits.
+- Added repeated sequential submission coverage at capacities 1, 2, 4 and 8 while retaining overflow rejection and timeout/recovery tests.
+- Corrected concurrent workload phase accounting: preload, warm-up and measurement are separate; failed preload/warm-up skips measurement; request failures carry phase/workload/worker/iteration; aggregate counts and report invariants are validated.
+- Updated current execution/resource-control documentation and recorded historical evidence limitations.
+
+**Verification:** A standalone Java check passed 20,000 sequential submissions at each capacity 1, 2, 4 and 8, and confirmed capacity-2 overflow rejection. Maven is unavailable in the preparation environment; focused Maven tests, full regression suite, JMH-profile compilation and the standard benchmark remain pending owner execution. JEXL-007.4.3.3 remains **open / not accepted**.

@@ -41,7 +41,7 @@ This glossary defines terms as they are used in this standalone demo. Where a te
 | **Interruption** | Java's cooperative thread-cancellation signal. Code must observe or respond to interruption; Java does not forcibly terminate arbitrary code when interrupted. |
 | **Worker** | A background thread that runs an evaluation task outside the caller thread. |
 | **Concurrency** | The number of evaluation tasks allowed to run at the same time. This project bounds it using a configured worker capacity. |
-| **Queue capacity** | The number of submitted tasks that may wait for a worker. The executor uses a zero-capacity handoff queue; when all workers are occupied, new work is rejected rather than accumulated. |
+| **Queue capacity** | The number of submitted tasks that may wait for a worker. The executor uses a bounded internal hand-off buffer, while a semaphore limits active plus queued operations to the configured concurrency capacity. When all admission permits are held, new work is rejected. |
 | **State isolation** | Preventing one render/evaluation from observing or changing another render's variables or caller-owned mutable input data. |
 | **Defensive copy / immutable snapshot** | A copied representation that does not retain mutable references to caller-owned maps/lists. This project freezes supported nested collections and exposes unmodifiable structures. |
 | **Sandbox** | The JEXL access-control configuration restricting which classes, methods, properties or other Java capabilities expressions may reach. |

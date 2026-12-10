@@ -22,7 +22,7 @@ The following values are initial engineering defaults for the PoC. They are not 
 | `maxCollectionEntries` | 100 entries | Entries in an accepted map or list | T02 |
 | `maxRenderedOutputLength` | 16,384 characters | Final rendered output | T05 |
 | `executionTimeout` | 250 ms | Target evaluation deadline | T04 |
-| `maxConcurrentEvaluations` | 4 workers | Maximum simultaneous evaluation tasks; zero queued waiters | T06 |
+| `maxConcurrentEvaluations` | 4 workers | Maximum in-flight evaluation tasks; bounded internal hand-off buffer only | T06 |
 
 Character counts are Java UTF-16 `String.length()` units unless a later task explicitly changes and documents the measurement. Collection limits apply to each collection, not the total number of elements across an entire context, unless later evidence supports a stricter aggregate limit.
 
@@ -107,10 +107,11 @@ execution-safety report must address runtime behavior and process-isolation requ
 ## 10. T04 execution deadline, timeout and cancellation
 
 `ExpressionTemplateRenderer` now evaluates each compiled expression through
-`BoundedExpressionExecutor` using the configured `executionTimeout`. The executor has one
-worker, a zero-capacity `SynchronousQueue`, and daemon threads. This deliberately trades
-throughput for bounded in-process concurrency at this stage. If the worker is occupied by a
-task that has not stopped, further submissions fail closed with
+`BoundedExpressionExecutor` using the configured `executionTimeout`. The executor has a fixed
+worker count, a semaphore that limits admitted in-flight operations to that count, a bounded
+internal hand-off buffer, and daemon threads. The hand-off buffer absorbs worker lifecycle
+transitions; it cannot admit more operations than the configured capacity. If all admitted
+operations are still running, further submissions fail closed with
 `ExpressionExecutionRejectedException`.
 
 When the deadline expires, the caller receives
@@ -125,8 +126,9 @@ evaluation are propagated; checked failures are wrapped.
   scheduling and method-call overhead. This is not a hard real-time guarantee.
 - Timeout triggers a cancellation/interruption request.
 - A cooperative operation can observe interruption and exit.
-- A non-cooperative operation cannot cause unbounded evaluation-thread or queue growth: the
-  single worker remains occupied and subsequent submissions are rejected.
+- A non-cooperative operation cannot cause unbounded evaluation-thread or queue growth: its
+  admission permit remains held until the operation actually exits, and subsequent submissions
+  are rejected when all configured permits are in use.
 - Evaluation threads are daemon threads; shutdown requests interruption but cannot force a
   non-cooperative computation to terminate.
 
@@ -135,7 +137,7 @@ evaluation are propagated; checked failures are wrapped.
 Java does not provide a safe mechanism to forcibly terminate an arbitrary running thread.
 `Future.cancel(true)` changes the future's state and requests interruption; it does not prove
 that the underlying computation stopped. A hostile or non-cooperative expression may retain
-the sole worker indefinitely and deny further evaluation until it exits. The daemon-thread
+one worker indefinitely; if all configured workers are occupied, further evaluations are denied until capacity returns. The daemon-thread
 choice prevents that worker alone from keeping JVM shutdown alive, but does not reclaim CPU or
 heap while the process remains running.
 
@@ -145,7 +147,7 @@ termination and resource reclamation, evaluation must move to a separately super
 with operating-system-enforced CPU/memory limits and a kill/restart policy. Process isolation
 is not implemented by this demo task.
 
-The original T04 one-worker policy was intentionally conservative. T06 replaces it with the configured bounded worker count while retaining zero-queue admission.
+The original T04 one-worker policy was intentionally conservative. T06 replaces it with the configured bounded worker count. The current implementation uses a bounded internal hand-off buffer plus semaphore admission; the semaphore prevents the buffer from increasing the configured in-flight capacity.
 
 ## 11. T05 rendered output-size enforcement
 
@@ -162,12 +164,12 @@ The implementation avoids constructing an oversized final output buffer. However
 
 ## 12. Execution model documentation
 
-The T04 bounded in-process execution flow, including worker availability, deadline handling, cancellation request, interruption, cooperative termination, stuck-worker behavior, and fail-closed rejection, is documented in [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md). The diagram describes the current bounded-worker, zero-capacity-queue model; it does not imply forcible thread termination or hard CPU/memory isolation.
+The T04 bounded in-process execution flow, including worker availability, deadline handling, cancellation request, interruption, cooperative termination, stuck-worker behavior, and fail-closed rejection, is documented in [`EXECUTION-MODEL.md`](EXECUTION-MODEL.md). The diagram describes the current bounded-worker, bounded-admission model; it does not imply forcible thread termination or hard CPU/memory isolation.
 
 
 ## 13. T06 concurrent execution and state isolation
 
-T06 introduces `maxConcurrentEvaluations` with a provisional default of **4**. The renderer constructs a bounded worker executor with this fixed maximum and a zero-capacity `SynchronousQueue`. At capacity, additional submissions are rejected immediately; the executor does not accumulate an unbounded backlog. The worker count is bounded, not the CPU or heap consumed by each task. A task that ignores interruption can continue occupying one worker after its caller times out; when all workers are occupied, further evaluations fail closed.
+T06 introduces `maxConcurrentEvaluations` with a provisional default of **4**. The renderer constructs a fixed-size worker executor and a semaphore with the same capacity. A bounded internal queue absorbs only worker hand-off timing; the semaphore ensures that active plus queued operations never exceed `maxConcurrentEvaluations`. A new submission is rejected immediately when all admission permits are held. The worker count is bounded, not the CPU or heap consumed by each task. A task that ignores interruption retains its permit and worker until it actually exits.
 
 Each `render` invocation creates a new JEXL `MapContext`, so variables from separate render calls are not intentionally shared. `RenderingContext` defensively copies supported nested maps/lists and exposes unmodifiable snapshots. Concurrent tests cover distinct values rendered through one renderer instance, snapshot independence from subsequent caller mutations, and rejection when configured worker capacity is exhausted.
 

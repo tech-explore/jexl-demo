@@ -47,3 +47,16 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Benchmark execution output
+**/benchmark-results/
+
+# Historical documentation archive
+/docs/archive/
+
+# Local scripts and temporary documentation artifacts
+*.ps1
+*.txt
+
+# Temporary patch instructions
+README-APPLY.md
