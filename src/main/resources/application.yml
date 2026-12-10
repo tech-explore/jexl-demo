@@ -1,0 +1,14 @@
+jexl:
+  resource:
+    max-expression-length: 4096
+    max-context-variables: 50
+    max-context-string-length: 4096
+    max-context-nesting-depth: 8
+    max-collection-entries: 100
+    max-expression-nesting-depth: 16
+    max-expression-tokens: 256
+    max-expression-operators: 64
+    max-rendered-output-length: 16384
+    execution-timeout: 250ms
+    max-concurrent-evaluations: 4
+    max-template-iterations: 1000
