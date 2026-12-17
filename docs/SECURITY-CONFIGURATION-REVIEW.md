@@ -92,4 +92,4 @@ The expression renderer builds a fresh `MapContext` for each render and copies t
 
 The next task is **JEXL-001-T02 — Validate reflection restrictions**, followed by class resolution/construction, static access, namespaces, object/property access, collection access, context exposure, and consolidated regression evidence.
 
-This review does not certify JEXL as a complete sandbox and does not change the conditional status of NOTIF-ADR-005.
+This review does not certify JEXL as a complete sandbox or authorize production use. The findings and limitations recorded in this review remain specific to the evaluated JEXL-Demo configuration.

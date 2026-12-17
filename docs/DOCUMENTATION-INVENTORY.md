@@ -96,7 +96,7 @@ Inventory scope includes all Markdown files (73) and relevant generated benchmar
 | 57 | `docs/JEXL-007.6-RELEASE-NOTES-ENTRY.md` | **Archive** | Story-specific release-note staging entry; archive under JEXL-007 after checking root release-note inclusion. |
 | 58 | `docs/JEXL-007.6-SOURCE-TO-ACCEPTANCE-MATRIX.md` | **Archive** | Traceability/acceptance evidence; archive under JEXL-007. |
 | 59 | `docs/JEXL-008-EXPRESSION-ENGINE-EVALUATION-REPORT.md` | **Archive** | Completed evaluation evidence and decision rationale; preserve under JEXL-008 and link from security/architecture documentation. |
-| 60 | `docs/JEXL-008-NOTIF-ADR-005-RECOMMENDATION.md` | **Archive** | Proposed recommendation for a separate Clinical MVP Platform ADR; preserve as JEXL-008 evidence, not as an approved JEXL-Demo architecture decision. |
+| 60 | `docs/JEXL-008-NOTIF-ADR-005-RECOMMENDATION.md` | **Archive** | Historical recommendation prepared outside the JEXL-Demo architecture; preserve as JEXL-008 evidence, not as an approved JEXL-Demo architecture decision. |
 | 61 | `docs/JEXL-008-RELEASE-NOTES-ENTRY.md` | **Archive** | Story-specific release-note staging entry; archive under JEXL-008 after checking root release-note inclusion. |
 | 62 | `docs/LOGGING.md` | **Update** | Authoritative logging topic; move to docs/technical/LOGGING.md and verify actual Log4j2 configuration. |
 | 63 | `docs/OUTPUT-SAFETY-REPORT.md` | **Consolidate** | Overlaps JEXL-005 output-safety policy; preserve report as evidence and consolidate current implementation rules into docs/technical/OUTPUT-SAFETY.md. |
