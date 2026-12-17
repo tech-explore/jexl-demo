@@ -100,6 +100,18 @@ The examples are supported by executable JUnit tests under `src/test/java/org/xp
 
 These examples demonstrate the capabilities and boundaries of this proof of concept. In particular, rendering-context isolation does not provide tenant authentication, authorization, or distributed tenant isolation.
 
+## Notification rendering examples
+
+The following examples demonstrate how JEXL-Demo can render notification content. They cover content preparation only; JEXL-Demo does not deliver notifications.
+
+| Example | Description |
+| --- | --- |
+| [Email notification rendering](docs/examples/email/README.md) | Render email subjects, plain-text bodies and HTML bodies |
+| [SMS notification rendering](docs/examples/sms/README.md) | Render concise plain-text SMS content |
+| [In-app notification rendering](docs/examples/in-app-notifications/README.md) | Render notification titles and messages |
+
+The host application remains responsible for notification recipients, authorization, preferences, persistence, delivery, provider integration and delivery status.
+
 ## Project documentation
 | Document | Description |
 | --- | --- |
