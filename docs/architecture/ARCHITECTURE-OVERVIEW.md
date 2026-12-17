@@ -187,16 +187,16 @@ These are proof-of-concept defaults, not production sizing recommendations.
 - [Execution Model](EXECUTION-MODEL.md)
 - [Security Architecture](SECURITY-ARCHITECTURE.md)
 - [Existing execution model notes](../EXECUTION-MODEL.md)
-- [Resource-control design](../RESOURCE-CONTROL-DESIGN.md)
+- [Resource-control design](../technical/RESOURCE-CONTROLS.md)
 - [Execution-safety report](../EXECUTION-SAFETY-REPORT.md)
 - [Security configuration review](../SECURITY-CONFIGURATION-REVIEW.md)
 - [Security threat model](../SECURITY-THREAT-MODEL.md)
-- [Tenant context isolation report](../TENANT-CONTEXT-ISOLATION-REPORT.md)
+- [Tenant context isolation report](../technical/TENANT-ISOLATION.md)
 - [Output-safety report](../OUTPUT-SAFETY-REPORT.md)
 - [Supported content formats and output-safety policy](../JEXL-005-T01-Supported-Content-Formats-and-Output-Safety-Policy.md)
 - [Spring Boot integration architecture proposal](../SPRING-BOOT-INTEGRATION-ARCHITECTURE.md)
 - [Dependency-injection and configuration design](../JEXL-007.2-Dependency-Injection-and-Configuration-Design.md)
-- [Logging conventions](../LOGGING.md)
+- [Logging conventions](../technical/LOGGING.md)
 
 ## 10. Scope exclusions
 
@@ -211,3 +211,7 @@ This document does not introduce architecture changes or claim implementation of
 - A full Spring Boot application entry point.
 
 Architecture diagrams are maintained separately under JEXL-DOC-001.7.
+
+## Architecture diagrams
+
+The authoritative component and Spring integration views are maintained in the [architecture diagram catalogue](diagrams/README.md), especially [01 — Component Architecture](diagrams/01-COMPONENT-ARCHITECTURE.md) and [07 — Spring Boot Integration](diagrams/07-SPRING-BOOT-INTEGRATION.md).

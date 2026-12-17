@@ -254,6 +254,10 @@ If hostile expressions require guaranteed CPU/memory containment and termination
 - [Architecture Overview](ARCHITECTURE-OVERVIEW.md)
 - [Component Design](COMPONENT-DESIGN.md)
 - [Security Architecture](SECURITY-ARCHITECTURE.md)
-- [Resource-control design](../RESOURCE-CONTROL-DESIGN.md)
+- [Resource-control design](../technical/RESOURCE-CONTROLS.md)
 - [Execution-safety report](../EXECUTION-SAFETY-REPORT.md)
 - [Supported content formats and output-safety policy](../JEXL-005-T01-Supported-Content-Formats-and-Output-Safety-Policy.md)
+
+## Architecture diagrams
+
+See the [architecture diagram catalogue](diagrams/README.md), especially [02 — Rendering Lifecycle](diagrams/02-RENDERING-LIFECYCLE.md), [03 — Expression Compilation and Evaluation](diagrams/03-EXPRESSION-COMPILATION-EVALUATION.md) and [06 — Resource Control and Executor Lifecycle](diagrams/06-RESOURCE-CONTROL-LIFECYCLE.md).

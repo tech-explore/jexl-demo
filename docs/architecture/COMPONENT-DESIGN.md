@@ -236,7 +236,7 @@ Spring singleton scope alone does not make an object thread-safe. The statements
 
 The implementation uses SLF4J logging calls, with Lombok `@Slf4j` where applicable. The project configures Log4j2 as its logging backend.
 
-Operational diagnostics include evaluation identifiers, lengths, durations, active worker counts, queue size, cancellation-request outcome and failure categories. Expression source, context values and rendered content must not be logged. See [Logging Architecture and Conventions](../LOGGING.md).
+Operational diagnostics include evaluation identifiers, lengths, durations, active worker counts, queue size, cancellation-request outcome and failure categories. Expression source, context values and rendered content must not be logged. See [Logging Architecture and Conventions](../technical/LOGGING.md).
 
 ## 7. Source references
 
@@ -253,3 +253,7 @@ The component responsibilities above are implemented in:
 - `src/main/java/org/xplore/bluesky/poc/jexl/spring/JexlResourceProperties.java`
 - `src/main/java/org/xplore/bluesky/poc/jexl/spring/JexlSpringConfiguration.java`
 - `src/main/java/org/xplore/bluesky/poc/jexl/demo/JexlExpressionDemo.java`
+
+## Architecture diagrams
+
+See the [architecture diagram catalogue](diagrams/README.md), especially [01 — Component Architecture](diagrams/01-COMPONENT-ARCHITECTURE.md), [03 — Expression Compilation and Evaluation](diagrams/03-EXPRESSION-COMPILATION-EVALUATION.md) and [07 — Spring Boot Integration](diagrams/07-SPRING-BOOT-INTEGRATION.md).

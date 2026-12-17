@@ -172,7 +172,7 @@ The logging policy prohibits recording:
 - Credentials, tokens or secrets.
 - Unfiltered exception/provider payloads that may contain source fragments or data.
 
-Diagnostics must remain observational and must not change evaluation or resource-control behavior. See [Logging Architecture and Conventions](../LOGGING.md).
+Diagnostics must remain observational and must not change evaluation or resource-control behavior. See [Logging Architecture and Conventions](../technical/LOGGING.md).
 
 ## 9. Host-application security responsibilities
 
@@ -213,9 +213,13 @@ For hostile or non-cooperative expressions requiring guaranteed resource reclama
 - [Execution Model](EXECUTION-MODEL.md)
 - [Security configuration review](../SECURITY-CONFIGURATION-REVIEW.md)
 - [Security threat model](../SECURITY-THREAT-MODEL.md)
-- [Tenant context isolation report](../TENANT-CONTEXT-ISOLATION-REPORT.md)
+- [Tenant context isolation report](../technical/TENANT-ISOLATION.md)
 - [Execution-safety report](../EXECUTION-SAFETY-REPORT.md)
 - [Output-safety report](../OUTPUT-SAFETY-REPORT.md)
 - [Supported content formats and output-safety policy](../JEXL-005-T01-Supported-Content-Formats-and-Output-Safety-Policy.md)
-- [Resource-control design](../RESOURCE-CONTROL-DESIGN.md)
-- [Logging conventions](../LOGGING.md)
+- [Resource-control design](../technical/RESOURCE-CONTROLS.md)
+- [Logging conventions](../technical/LOGGING.md)
+
+## Architecture diagrams
+
+See the [architecture diagram catalogue](diagrams/README.md), especially [04 — Context and Tenant Isolation](diagrams/04-CONTEXT-TENANT-ISOLATION.md) and [05 — Security and Trust Boundaries](diagrams/05-SECURITY-TRUST-BOUNDARIES.md).
