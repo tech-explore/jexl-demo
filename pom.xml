@@ -181,6 +181,18 @@
                   </sources>
                 </configuration>
               </execution>
+              <execution>
+                <id>add-jmh-test-source</id>
+                <phase>generate-test-sources</phase>
+                <goals>
+                  <goal>add-test-source</goal>
+                </goals>
+                <configuration>
+                  <sources>
+                    <source>src/jmh-test/java</source>
+                  </sources>
+                </configuration>
+              </execution>
             </executions>
           </plugin>
 

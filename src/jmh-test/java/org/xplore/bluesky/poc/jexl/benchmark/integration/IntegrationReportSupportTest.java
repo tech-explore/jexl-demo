@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,11 +23,11 @@ class IntegrationReportSupportTest {
        "measurementElapsedNanos":1000,"successfulThroughputPerSecond":5000000,
        "latencyNanos":{"min":10,"mean":20.0,"p50":20,"p95":30,"p99":30,"max":30},"firstFailure":null}]}
       """;
-    assertTrue(IntegrationReportSupport.validate(valid).isEmpty());
+    Assertions.assertTrue(IntegrationReportSupport.validate(valid).isEmpty());
     String invalidCounts = valid.replace("\"failed\":0", "\"failed\":1");
-    assertFalse(IntegrationReportSupport.validate(invalidCounts).isEmpty());
+    Assertions.assertFalse(IntegrationReportSupport.validate(invalidCounts).isEmpty());
     String invalidWorkItem = valid.replace("JEXL-007.4.3.4", "JEXL-007.4.3.2");
-    assertTrue(IntegrationReportSupport.validate(invalidWorkItem).stream()
+    Assertions.assertTrue(IntegrationReportSupport.validate(invalidWorkItem).stream()
       .anyMatch(issue -> issue.contains("reportingWorkItem")));
   }
 
@@ -44,13 +46,13 @@ class IntegrationReportSupportTest {
     IntegrationReportSupport.writeArtifacts(temporaryDirectory, report);
 
     String csv = Files.readString(temporaryDirectory.resolve("workload-summary.csv"));
-    assertTrue(csv.contains("TXT-01-STATIC"));
-    assertTrue(csv.contains(",2,2,0,1000,"));
-    assertTrue(Files.readString(temporaryDirectory.resolve("resource-samples.csv"))
+    Assertions.assertTrue(csv.contains("TXT-01-STATIC"));
+    Assertions.assertTrue(csv.contains(",2,2,0,1000,"));
+    Assertions.assertTrue(Files.readString(temporaryDirectory.resolve("resource-samples.csv"))
       .contains("POST_RUN_REPORT_GENERATION"));
-    assertTrue(Files.readString(temporaryDirectory.resolve("report-validation.json"))
+    Assertions.assertTrue(Files.readString(temporaryDirectory.resolve("report-validation.json"))
       .contains("\"valid\": true"));
-    assertTrue(Files.readString(temporaryDirectory.resolve("summary.md"))
+    Assertions.assertTrue(Files.readString(temporaryDirectory.resolve("summary.md"))
       .contains("workload-summary.csv"));
   }
 }

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,19 +19,19 @@ class IntegrationSingleThreadWorkloadTest {
     IntegrationSingleThreadWorkload.RunResult result =
       IntegrationSingleThreadWorkload.execute(temporaryDirectory, 2, 5);
 
-    assertEquals("SUCCESS", result.status());
-    assertTrue(Files.exists(result.reportPath()));
+    Assertions.assertEquals("SUCCESS", result.status());
+    Assertions.assertTrue(Files.exists(result.reportPath()));
 
     String report = Files.readString(result.reportPath());
-    assertTrue(report.contains("\"workItem\": \"JEXL-007.4.3.2\""));
-    assertTrue(report.contains("\"mode\": \"SINGLE_THREAD_SEQUENTIAL\""));
-    assertTrue(report.contains("\"workloadId\": \"TXT-03-INTERPOLATION-COLD\""));
-    assertTrue(report.contains("\"workloadId\": \"TXT-05-ITERATION\""));
-    assertTrue(report.contains("\"workloadId\": \"HTML-01-INTERPOLATION\""));
-    assertTrue(report.contains("\"offered\": 5"));
-    assertTrue(report.contains("\"successful\": 5"));
-    assertTrue(report.contains("\"failed\": 0"));
-    assertTrue(Files.exists(result.reportPath().getParent().resolve("summary.md")));
+    Assertions.assertTrue(report.contains("\"workItem\": \"JEXL-007.4.3.2\""));
+    Assertions.assertTrue(report.contains("\"mode\": \"SINGLE_THREAD_SEQUENTIAL\""));
+    Assertions.assertTrue(report.contains("\"workloadId\": \"TXT-03-INTERPOLATION-COLD\""));
+    Assertions.assertTrue(report.contains("\"workloadId\": \"TXT-05-ITERATION\""));
+    Assertions.assertTrue(report.contains("\"workloadId\": \"HTML-01-INTERPOLATION\""));
+    Assertions.assertTrue(report.contains("\"offered\": 5"));
+    Assertions.assertTrue(report.contains("\"successful\": 5"));
+    Assertions.assertTrue(report.contains("\"failed\": 0"));
+    Assertions.assertTrue(Files.exists(result.reportPath().getParent().resolve("summary.md")));
   }
 
   @Test
