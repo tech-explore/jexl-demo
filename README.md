@@ -84,6 +84,22 @@ Execution deadlines and interruption provide best-effort in-process cancellation
 HTML output encoding is context-sensitive for supported rendering locations. It is not a general-purpose HTML sanitizer. Static HTML template markup remains trusted input.
 Do not treat this proof of concept as suitable for hostile expressions or multi-tenant production workloads without a separately designed and validated isolation boundary.
 This proof of concept does not authorize production adoption. Any production use requires a separate security assessment, a validated isolation boundary, and explicit approval by the adopting application owner.
+
+## General usage examples
+
+The following guides provide practical examples of expression evaluation, template rendering, rendering-context construction, and in-process context isolation.
+
+| Example | Description |
+| --- | --- |
+| [01 — Expression Evaluation](docs/examples/general-usage/01-expression-evaluation.md) | Evaluate restricted JEXL expressions using scalar input values |
+| [02 — Template Rendering](docs/examples/general-usage/02-template-rendering.md) | Render dynamic values, conditional sections, collections, plain text, and constrained HTML |
+| [03 — RenderingContext](docs/examples/general-usage/03-rendering-context.md) | Construct validated immutable rendering-context snapshots |
+| [04 — Tenant Context Isolation](docs/examples/general-usage/04-tenant-context-isolation.md) | Understand sequential and concurrent in-process rendering-context separation |
+
+The examples are supported by executable JUnit tests under `src/test/java/org/xplore/bluesky/poc/jexl/examples/`. Run them individually with Maven or run the complete suite using `mvn clean test`.
+
+These examples demonstrate the capabilities and boundaries of this proof of concept. In particular, rendering-context isolation does not provide tenant authentication, authorization, or distributed tenant isolation.
+
 ## Project documentation
 | Document | Description |
 | --- | --- |
