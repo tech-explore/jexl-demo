@@ -53,6 +53,7 @@ replay_pid*
 
 # Historical documentation archive
 /docs/archive/
+/docs/proposals/
 
 # Local scripts and temporary documentation artifacts
 *.ps1
