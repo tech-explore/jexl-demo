@@ -16,7 +16,7 @@ The current repository baseline uses:
 | Build system | Maven |
 | Source encoding | UTF-8 |
 The project is Maven-based. Gradle is not supported by this repository.
-The Maven project version is `0.8.0`. This is distinct from the Spring Boot dependency-management version.
+The Maven project version is `1.0.0`. This is distinct from the Spring Boot dependency-management version.
 ## 3. Required software
 Install:
 1. JDK 21.

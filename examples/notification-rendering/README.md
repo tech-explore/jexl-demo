@@ -3,7 +3,7 @@ This project contains executable examples demonstrating notification content ren
 ## Prerequisites
 - Java 21
 - Apache Maven 3.9+
-- JEXL-Demo version `0.8.0` installed in the local Maven repository
+- JEXL-Demo version `1.0.0` installed in the local Maven repository
 ## Examples
 | Example | Demonstration |
 | --- | --- |
@@ -15,7 +15,7 @@ Run this command from the root of the JEXL-Demo repository:
 ```javascript
 mvn clean install
 ```
-This installs `jexl-expression-demo:0.8.0` into the local Maven repository.
+This installs `jexl-expression-demo:1.0.0` into the local Maven repository.
 ## 2. Run the email example
 From the repository root:
 ```javascript
@@ -55,5 +55,5 @@ They do not implement:
 Those responsibilities belong to the host application or notification delivery infrastructure.
 ## Dependency
 The examples consume the published JEXL-Demo artifact:
-`org.xplore.bluesky.poc:jexl-expression-demo:0.8.0`
+`org.xplore.bluesky.poc:jexl-expression-demo:1.0.0`
 They do not copy or reimplement the library's rendering functionality.

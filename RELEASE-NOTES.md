@@ -1,9 +1,9 @@
 # JEXL Demo — Release Notes
-JEXL Demo is an experimental Java expression-evaluation and template-rendering component built around Apache Commons JEXL. It provides restricted expression evaluation, controlled template composition, configurable resource controls, and optional Spring integration.
+JEXL Demo is a Java expression-evaluation and template-rendering component built around Apache Commons JEXL. It provides restricted expression evaluation, controlled template composition, configurable resource controls, and optional Spring integration.
 ## Current Project Baseline
 | Item | Version |
 | --- | --- |
-| Maven project version | 0.8.0 |
+| Maven project version | 1.0.0 |
 | Java | 21 |
 | Apache Commons JEXL | 3.7.1 |
 | Spring Boot integration | 4.1.3 |
@@ -123,3 +123,41 @@ The current project does not establish:
 - Guaranteed termination of non-cooperative expressions after a timeout.
 Concurrency and resource controls provide bounded admission and best-effort execution management. They do not replace process-level isolation or operating-system resource controls.
 Performance results should be interpreted with their workload, cache mode, concurrency level, JVM configuration, hardware, and measurement limitations. Numerical performance targets should only be published after repeatable, comparable baseline measurements and explicit acceptance of the resulting thresholds.
+
+## JEXL-Demo 1.0.0
+**Release type:** Initial versioned release
+**Project version:** 1.0.0
+**Java baseline:** 21
+**Apache Commons JEXL:** 3.7.1
+**Spring Boot dependency management:** 4.1.3
+**Build system:** Maven
+### Release summary
+JEXL-Demo 1.0.0 establishes the first versioned release baseline for the restricted expression evaluation and template-rendering component.
+The release consolidates the implemented expression engine, rendering API, resource controls, optional Spring integration, executable examples, and developer documentation.
+### Included capabilities
+- Restricted Apache Commons JEXL expression evaluation using a deny-by-default configuration.
+- Validated and immutable rendering contexts with defensive copying.
+- Expression validation, compilation, and bounded expression caching.
+- Template interpolation, conditional sections, and bounded iteration.
+- Plain-text rendering and constrained HTML rendering with context-sensitive encoding.
+- Configurable input, expression-complexity, output, iteration, concurrency, and execution-wait limits.
+- Optional Spring configuration integration with managed renderer lifecycle.
+- SLF4J logging API with Log4j2 implementation.
+- Functional, security-regression, concurrency, resource-control, and Spring integration tests.
+- Benchmark and integration-load test infrastructure.
+- Executable email, SMS, and in-app notification rendering examples.
+- User, architecture, technical, developer, and testing documentation.
+### Compatibility and dependencies
+- Java 21 is the supported Java baseline.
+- Apache Commons JEXL remains at 3.7.1.
+- Spring Boot dependency management remains at 4.1.3.
+- Maven remains the supported build system.
+- The standalone notification rendering examples use JEXL-Demo 1.0.0.
+No dependency upgrade or separate expression-language syntax change is introduced solely by this release-version alignment.
+### Security and operational limitations
+- The restricted JEXL configuration is a defense-in-depth measure, not a complete or certified JVM sandbox.
+- In-process execution limits do not provide hard operating-system CPU or memory isolation.
+- Execution interruption cannot guarantee termination of non-cooperative computation.
+- HTML output encoding is not a general-purpose HTML sanitizer.
+- Authentication, authorization, tenant resolution, data access, template governance, and notification delivery remain responsibilities of the integrating application.
+JEXL-Demo 1.0.0 is not production-certified. Production adoption requires a separate security assessment, a validated isolation boundary, workload-specific validation, and explicit approval by the adopting application owner.

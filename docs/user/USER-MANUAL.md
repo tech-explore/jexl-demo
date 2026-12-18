@@ -1,8 +1,8 @@
 # JEXL Expression Demo — User Manual
-**Project version:** `0.8.0`
+**Project version:** `1.0.0`
 **Java baseline:** 21
 **Expression engine:** Apache Commons JEXL `3.7.1`
-**Status:** Experimental proof of concept; not approved for production use.
+**Status:** Version 1.0.0; not approved for production use.
 ## 1. Purpose and audience
 This manual explains how to build and run the standalone console demonstration and how to use the reusable expression and template-rendering components from a Java application.
 It is intended for developers evaluating the project or integrating the rendering components into a controlled host application.
@@ -204,7 +204,7 @@ See the [Configuration Guide](CONFIGURATION-GUIDE.md) for the property reference
 - Context isolation does not replace authentication, authorization, tenant-aware data access, or sandboxing.
 - URL scheme validation is not a host allowlist or a complete destination-trust policy.
 - Static HTML template markup is trusted input; output encoding is not HTML sanitization.
-- Do not use this experimental project as a security boundary for hostile expressions or untrusted multi-tenant workloads without a separately designed and validated isolation boundary.
+- Do not use this component as a security boundary for hostile expressions or untrusted multi-tenant workloads without a separately designed and validated isolation boundary.
 No production adoption is authorized by this demo. 
 ## 10. Related user documentation
 - [Installation and Setup](INSTALLATION-AND-SETUP.md)

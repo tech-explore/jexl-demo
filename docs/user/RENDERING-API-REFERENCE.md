@@ -557,6 +557,6 @@ Additional guidance:
 | `docs/architecture/COMPONENT-DESIGN.md` | Component responsibilities and dependencies. |
 | `docs/architecture/EXECUTION-MODEL.md` | Execution lifecycle, concurrency, deadlines, and cancellation. |
 ## 14. API stability and project status
-JEXL-Demo is an experimental proof of concept and is not production-certified.
-The APIs and default resource values documented here describe the implementation in the current repository baseline. They should not be interpreted as a guarantee of backward compatibility, production scalability, or suitability for hostile expression execution.
-Any production adoption requires a separate security assessment, validated isolation boundary, workload-specific resource validation, and explicit approval by the adopting application owner.
+JEXL-Demo 1.0.0 is the first versioned release of this project.
+The APIs and default resource values documented here describe the implementation included in this release. The 1.0.0 version identifies the released project baseline; it does not constitute a guarantee of backward compatibility for every future change, production scalability, or suitability for hostile expression execution.
+JEXL-Demo is not production-certified. Any production adoption requires a separate security assessment, a validated isolation boundary, workload-specific resource validation, and explicit approval by the adopting application owner.

@@ -1,6 +1,6 @@
 # Standalone JEXL Expression Demo
-**Version:** 0.8.0
-**Status:** Experimental — non-production
+**Version:** 1.0.0
+**Status:** Version 1.0.0 — not production-certified
 **Purpose:** A domain-neutral demonstration of Apache Commons JEXL 3.7.1, providing restricted expression evaluation and controlled template rendering with resource controls.
 JEXL Demo is a reusable, in-process expression-rendering subsystem with a standalone console application and an optional Spring configuration adapter. It demonstrates how expression evaluation and template rendering can be integrated into Java applications while retaining explicit security and resource-control boundaries.
 ## Requirements
