@@ -1,4 +1,3 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -7,7 +6,7 @@
 
   <groupId>org.xplore.bluesky.poc</groupId>
   <artifactId>jexl-expression-demo</artifactId>
-  <version>0.8.0</version>
+  <version>1.0.0</version>
   <name>Standalone JEXL Expression Demo</name>
   <description>Standalone, domain-neutral console demo and experimental JEXL security validation harness.</description>
 

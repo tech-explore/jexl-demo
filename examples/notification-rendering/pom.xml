@@ -14,7 +14,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <jexl-demo.version>0.8.0</jexl-demo.version>
+    <jexl-demo.version>1.0.0</jexl-demo.version>
     <junit.version>5.11.4</junit.version>
   </properties>
 
